@@ -7,10 +7,10 @@
 
 ---
 
-## 1. Automated Test Suite Summary
+## 1. Historical Baseline Automated Test Snapshot (Pre-UI Redesign)
 
 - **Command Executed:** `.venv\Scripts\python.exe -m pytest tests\ -v`
-- **Outcome:** **41 passed in 5.21s** (0 failed, 0 skipped, 0 mocked failures)
+- **Historical Milestone Outcome:** **41 passed in 5.21s** (0 failed, 0 skipped, 0 mocked failures; earlier `35 passed in 2.26s` baseline preceded SQLite persistence & rate-limiter test additions; see Section 9 below for the latest `45 passed` pre-submission verification run).
 - **Live Groq Integration Summary:** Executed cleanly against live Groq API using `qwen/qwen3.8-27b` (V1 vs. V2 experiment) and `openai/gpt-oss-20b` (Stages 1–4 optimization benchmarks up to 52/52 eligible candidates). Persistence restoration and refresh/restart recovery tests were verified using local SQLite + mocked/pre-computed records (`tests/test_persistence.py` + `AppTest`) without consuming additional Groq quota.
 
 ---
@@ -138,5 +138,42 @@ Added explicit proportional anchor baseline (`round(50 * matched_must_have_count
   - All 9 pages verified at `1440×900` (`scrollW=1440`, `clientW=1440`, `errors=0`), with equal KPI card heights (`118px` across Overview, Candidate Management, AI Analysis, Ranked Shortlist, and Reports & Analytics) and `Settings` positioned at `571px` bottom (no sidebar scrolling needed).
   - Multi-viewport matrix verified on `1920×1080` (`kpiHeights=[121]*6`), `1366×768` (`kpiHeights=[116]*6`), `1024×768` (`[130, 130, 130, 114, 114, 114]`), `768×1024` tablet (`12_overview_tablet.png`, `kpiHeights=[114]*6`), and `390×844` mobile (`11_overview_mobile.png`, `scrollW=390`).
   - Dark and Light mode Overview verified (`01_overview_dark.png`, `10_overview_light.png`); AI Analysis verified without masked API key fragment (`04_ai_analysis_dark.png`).
-  - Visual polish audit resolved: (1) Material outline sidebar icons (`icon=":material/..."`) + left alignment + `260px` width, (2) stroke-only SVG KPI icons and improved dark/light muted contrast, (3) Markdown negative bottom-margin overlap on `WORKSPACE` / `AI RECRUITMENT` headers, and (4) `768×1024` tablet column wrapping (`@media (max-width: 900px) and (min-width: 641px)`).
+- **Visual verification (`docs/screenshots/`):**
+  - Visually polish audit resolved: (1) Material outline sidebar icons (`icon=":material/..."`) + left alignment + `260px` width, (2) stroke-only SVG KPI icons and improved dark/light muted contrast, (3) Markdown negative bottom-margin overlap on `WORKSPACE` / `AI RECRUITMENT` headers, and (4) `768×1024` tablet column wrapping (`@media (max-width: 900px) and (min-width: 641px)`).
+
+---
+
+## 8. Live Groq Unclear-JD Verification (2026-12-18)
+
+- **Test Type:** **Live Groq API** (`core/ai_engine.py::extract_skills_from_jd`, `0` candidate profiles evaluated)
+- **Date:** `2026-12-18`
+- **Configured Model:** `openai/gpt-oss-20b` (`temperature=0.0`, `reasoning_effort="low"`)
+- **API Requests Consumed:** `1` (`520` total tokens: `486` prompt, `34` completion, `0.643s` latency)
+- **Actual Input:**
+  - `job_title`: `""` (resolved to `"Untitled Role"`)
+  - `job_description`: `"We are looking for a talented and motivated employee to join our organization. The candidate should have a positive attitude and be willing to learn."`
+- **Actual Response:**
+  ```json
+  {
+    "job_title": "Untitled Role",
+    "must_have_skills": [],
+    "nice_to_have_skills": [],
+    "has_clear_skills": false,
+    "warning_message": "No clear job-relevant skills could be extracted from this job description. Please clarify the required technical skills before running candidate scoring."
+  }
+  ```
+- **Expected Behavior:** Do not invent unsupported technical requirements; detect empty extracted skills (`has_clear_skills=False`) and emit a user clarification warning.
+- **Actual Behavior:** Model returned empty `must_have_skills` and `nice_to_have_skills`; validation returned `has_clear_skills=False` and the expected clarification warning.
+- **Status:** **PASS**
+
+---
+
+## 9. Final Pre-Submission Automated Verification Summary (2026-12-18)
+
+- **Command Executed:** `.venv\Scripts\python.exe -m pytest tests\ -v`
+- **Result:** **45 passed**, **0 failed**, **0 skipped**
+- **Actual Execution Time:** `8.03s` (Python `3.11.9`, Pytest `8.4.2`)
+- **Verification Scope:** All 8 test files (`tests/test_ai_engine.py`, `tests/test_data_validation.py`, `tests/test_filters.py`, `tests/test_persistence.py`, `tests/test_rate_limiter_and_runner.py`, `tests/test_responsible_ai.py`, `tests/test_scoring.py`, `tests/test_ui_regression.py`) run cleanly without modifying or weakening any assertions.
+- **Git Branch at Verification:** `feat/ui-ux-redesign` (verified prior to final documentation commit following `dae3f73`)
+
 

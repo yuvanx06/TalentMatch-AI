@@ -114,12 +114,15 @@ TalentMatch-AI/
 ├── core/
 │   ├── __init__.py
 │   ├── groq_client.py
+│   ├── rate_limiter.py
 │   ├── ai_engine.py
+│   ├── evaluation_runner.py
 │   ├── data_validator.py
 │   ├── data_processor.py
 │   ├── scoring_engine.py
 │   ├── analytics.py
 │   ├── responsible_ai.py
+│   ├── persistence.py
 │   └── session_state.py
 │
 ├── views/
@@ -136,6 +139,7 @@ TalentMatch-AI/
 │
 ├── components/
 │   ├── __init__.py
+│   ├── layout.py
 │   ├── sidebar.py
 │   ├── cards.py
 │   ├── charts.py
@@ -151,6 +155,10 @@ TalentMatch-AI/
 │   ├── logo.svg
 │   └── styles.css
 │
+├── docs/
+│   └── screenshots/
+│       └── (12 multi-viewport UI verification PNGs)
+│
 ├── scripts/
 │   ├── generate_dataset.py
 │   └── run_evaluation.py
@@ -160,7 +168,10 @@ TalentMatch-AI/
     ├── test_filters.py
     ├── test_ai_engine.py
     ├── test_scoring.py
-    └── test_responsible_ai.py
+    ├── test_responsible_ai.py
+    ├── test_rate_limiter_and_runner.py
+    ├── test_persistence.py
+    └── test_ui_regression.py
 ```
 
 ---
@@ -253,9 +264,10 @@ python -m pytest tests/ -v
 
 ## 14. Testing Results & Prompt Improvement Experiment
 
-- **Automated Test Suite:** 35/35 tests passed (`pytest tests/ -v`, 2.26s) covering CSV validation, privacy rejections, hard filters, rate-limit scheduling/RPD fail-fast, corrective schema retry, pause/resume checkpointing, duplicate-rerun protection, prompt-injection defense, ranking, comparison, CSV exports, session persistence, stale invalidation, and V1/V2 template contracts. See [test-log.md](test-log.md) for full details.
-- **Live Groq Full-Scale Benchmark (`openai/gpt-oss-20b`, 52 Eligible Candidates):** `52/52` succeeded (`100.0%` completion, `0` failed, `0` rate-limit errors, `540.68s` total / `10.40s` avg, `1` identical-profile cache hit on `CAN-059`/`CAN-060`).
-- **Live Prompt V1 vs. V2 Experiment (`qwen/qwen3.8-27b`):** Executed via `python scripts/run_evaluation.py` across 5 eligible profiles x 2 uncached runs x 2 versions. Both `v1` and `v2` achieved `0.0` mean absolute difference at `temperature=0.0`; `v2`'s proportional anchor formula tightened calibration on partial matches (`CAN-059`/`CAN-060`: `87.0` in `v1` -> `77.0` in `v2`). Full table recorded in [test-log.md](test-log.md).
+- **Current Automated & UI Regression Suite:** **45/45 tests passed** (`0` failed, `0` skipped — `.venv\Scripts\python.exe -m pytest tests\ -v`) across all 8 test modules, covering CSV validation, privacy rejections, hard filters, rate-limit scheduling/RPD fail-fast, corrective schema retry, pause/resume checkpointing, duplicate-rerun protection, prompt-injection defense, ranking, comparison, CSV exports, SQLite session persistence, stale invalidation, V1/V2 template contracts, and Streamlit `AppTest` 9-page UI regression checks. *(Historical milestone snapshots: `35/35` in `2.26s` prior to persistence/UI suites; `41/41` in `5.21s` prior to `AppTest` UI suite.)*
+- **Live Groq Full-Scale Benchmark (`openai/gpt-oss-20b`, 52 Eligible Candidates):** `52/52` succeeded (`100.0%` completion, `0` failed, `0` rate-limit errors, `540.68s` total / `10.40s` avg, `1` identical-profile cache hit on `CAN-059`/`CAN-060`). Earlier pre-optimization baseline (`2651.04s`, `34` succeeded / `18` failed) is preserved in [test-log.md](test-log.md).
+- **Live Groq Unclear-JD Verification (`openai/gpt-oss-20b`):** Controlled 1-request check against a vague non-technical JD returned `must_have_skills=[]`, `nice_to_have_skills=[]`, `has_clear_skills=False` with a clarification warning and zero hallucinated requirements.
+- **Historical Live Prompt V1 vs. V2 Experiment (`qwen/qwen3.8-27b`):** Executed via `python scripts/run_evaluation.py` across 5 eligible profiles x 2 uncached runs x 2 versions (`temperature=0.0`, cache bypassed). Both `v1` and `v2` achieved `0.0` mean absolute difference; `v2`'s proportional anchor formula tightened calibration on partial matches (`CAN-059`/`CAN-060`: `87.0` in `v1` -> `77.0` in `v2`). Full tables and model distinctions are recorded in [test-log.md](test-log.md).
 
 ---
 
@@ -273,13 +285,15 @@ python -m pytest tests/ -v
 
 > **Cloud Persistence Limitation:** Local SQLite persistence (`data/.local_state/talentmatch_local.db`) is enabled only for local runs. On Streamlit Community Cloud—where containers may restart or be shared across sessions—shared SQLite persistence is automatically disabled (`is_local_persistence_enabled() == False`) to prevent ephemeral data loss and cross-user data exposure. Use **Export Analysis Session (.json)** and **Import Analysis Session (.json)** on the AI Analysis page for portable session recovery in cloud deployments.
 
-1. Push the repository to GitHub (confirming `.env`, `data/.local_state/`, and `.streamlit/secrets.toml` are excluded by `.gitignore`).
+> **Branch & Deployment Workflow:** Completed UI/UX redesign and final polish commits currently live on branch `feat/ui-ux-redesign`. After authorized merge of `feat/ui-ux-redesign` into `main` and push to GitHub, Streamlit Community Cloud deployment will target branch `main` (`app.py`).
+
+1. Merge `feat/ui-ux-redesign` into `main` and push the repository to GitHub (confirming `.env`, `data/.local_state/`, and `.streamlit/secrets.toml` remain excluded by `.gitignore`).
 2. Open [Streamlit Community Cloud](https://share.streamlit.io/) and click **Create app**.
-3. Select the GitHub repository, branch (`main`), and set **Main file path** to `app.py`.
+3. Select the GitHub repository, branch (`main` post-merge), and set **Main file path** to `app.py`.
 4. Open **Advanced settings → Secrets** and add:
    ```toml
    GROQ_API_KEY = "your_actual_groq_api_key"
-   GROQ_MODEL = "llama-3.3-70b-versatile"
+   GROQ_MODEL = "openai/gpt-oss-20b"
    ```
 5. Click **Deploy**, verify all 9 pages load with the built-in synthetic dataset, and update the links below.
 
@@ -287,11 +301,12 @@ python -m pytest tests/ -v
 
 ## 17. Links & Screenshots
 
-- **GitHub Repository:** `[Pending — local branches main & feat/ui-ux-redesign ready; push pending user authorization]`
+- **GitHub Repository:** `[Pending — branch feat/ui-ux-redesign ready locally; merge to main and GitHub push pending authorization]`
 - **Live Streamlit Application:** `[Pending — Streamlit Community Cloud deployment pending GitHub push and Secrets setup]`
 - **Application Screenshots (Captured via Headless Chrome on Synthetic Data):**
   - Overview (Dark): [01_overview_dark.png](docs/screenshots/01_overview_dark.png)
   - Overview (Light): [10_overview_light.png](docs/screenshots/10_overview_light.png)
+  - Overview (Tablet 768px): [12_overview_tablet.png](docs/screenshots/12_overview_tablet.png)
   - Overview (Mobile 390px): [11_overview_mobile.png](docs/screenshots/11_overview_mobile.png)
   - Candidate Management: [02_candidate_management_dark.png](docs/screenshots/02_candidate_management_dark.png)
   - Job Description: [03_job_description_dark.png](docs/screenshots/03_job_description_dark.png)

@@ -33,10 +33,12 @@ Thumbs.db
 tmp/
 temp/
 
-# Local SQLite Persistence (runtime user/workspace state)
+# Local SQLite Persistence & Private Session Exports
 data/.local_state/
 *.db
 *.db-wal
 *.db-shm
 *.sqlite
 *.sqlite3
+talentmatch_session_*.json
+*session_export*.json
