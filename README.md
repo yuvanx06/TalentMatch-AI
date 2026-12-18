@@ -1,5 +1,8 @@
 # TalentMatch AI — Intelligent Resume Shortlisting Assistant
 
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://talentmatch-ai-pro.streamlit.app/)
+
+**Live Application:** https://talentmatch-ai-pro.streamlit.app/  
 **Assignment ID:** AI-12  
 **Category:** Generative AI  
 **Tagline:** *Intelligent insights. Fairer shortlisting.*
@@ -319,7 +322,7 @@ python -m pytest tests/ -v
 
 > **Cloud Persistence Limitation:** Local SQLite persistence (`data/.local_state/talentmatch_local.db`) is enabled only for local runs. On Streamlit Community Cloud—where containers may restart or be shared across sessions—shared SQLite persistence is automatically disabled (`is_local_persistence_enabled() == False`) to prevent ephemeral data loss and cross-user data exposure. Use **Export Analysis Session (.json)** and **Import Analysis Session (.json)** on the AI Analysis page for portable session recovery in cloud deployments.
 
-> **Deployment Readiness:** All source files, bundled Three.js vendor scripts, and `talentmatch_robot.glb` are committed on branch `main` (`app.py`). No separate Node.js build step is required at cloud runtime.
+> **Deployment Status:** Live on Streamlit Community Cloud (`main` branch, `app.py`) at https://talentmatch-ai-pro.streamlit.app/. All source files, bundled Three.js vendor scripts, and `talentmatch_robot.glb` are committed and verified online with zero Node.js runtime build step required.
 
 1. Open [Streamlit Community Cloud](https://share.streamlit.io/) and click **Create app**.
 2. Select repository **`yuvanx06/TalentMatch-AI`**, branch **`main`**, and set **Main file path** to **`app.py`**.
@@ -335,20 +338,20 @@ python -m pytest tests/ -v
 ## 18. Links & Screenshots
 
 - **GitHub Repository:** https://github.com/yuvanx06/TalentMatch-AI
-- **Live Streamlit Application:** `[Pending — Streamlit Community Cloud deployment pending user approval]`
-- **Final Release Screenshots (Captured via Headless Chrome on Synthetic Data):**
-  - Overview (Dark): [01-overview-dark.png](docs/screenshots/final-release/01-overview-dark.png)
-  - Overview (Light): [02-overview-light.png](docs/screenshots/final-release/02-overview-light.png)
-  - Candidate Management: [03-candidate-management.png](docs/screenshots/final-release/03-candidate-management.png)
-  - Job Description: [04-job-description.png](docs/screenshots/final-release/04-job-description.png)
-  - AI Analysis Engine: [05-ai-analysis.png](docs/screenshots/final-release/05-ai-analysis.png)
-  - Ranked Shortlist: [06-ranked-shortlist.png](docs/screenshots/final-release/06-ranked-shortlist.png)
-  - Candidate Comparison: [07-candidate-comparison.png](docs/screenshots/final-release/07-candidate-comparison.png)
-  - Reports & Analytics: [08-reports-analytics.png](docs/screenshots/final-release/08-reports-analytics.png)
-  - Responsible AI: [09-responsible-ai.png](docs/screenshots/final-release/09-responsible-ai.png)
-  - Settings: [10-settings.png](docs/screenshots/final-release/10-settings.png)
-  - 3D Robot Companion Closeup: [11-robot-companion.png](docs/screenshots/final-release/11-robot-companion.png)
-  - Mobile Sidebar (390×844): [12-mobile-sidebar.png](docs/screenshots/final-release/12-mobile-sidebar.png)
+- **Live Streamlit Application:** https://talentmatch-ai-pro.streamlit.app/
+- **Cloud Deployment Screenshots (Captured via Headless Chrome on `https://talentmatch-ai-pro.streamlit.app/`):**
+  - Overview (Dark): [01-overview-dark.png](docs/screenshots/cloud-deployment/01-overview-dark.png)
+  - Overview (Light): [02-overview-light.png](docs/screenshots/cloud-deployment/02-overview-light.png)
+  - Candidate Management: [03-candidate-management.png](docs/screenshots/cloud-deployment/03-candidate-management.png)
+  - Job Description: [04-job-description.png](docs/screenshots/cloud-deployment/04-job-description.png)
+  - AI Analysis Engine: [05-ai-analysis.png](docs/screenshots/cloud-deployment/05-ai-analysis.png)
+  - Ranked Shortlist: [06-ranked-shortlist.png](docs/screenshots/cloud-deployment/06-ranked-shortlist.png)
+  - Candidate Comparison: [07-candidate-comparison.png](docs/screenshots/cloud-deployment/07-candidate-comparison.png)
+  - Reports & Analytics: [08-reports-analytics.png](docs/screenshots/cloud-deployment/08-reports-analytics.png)
+  - Responsible AI: [09-responsible-ai.png](docs/screenshots/cloud-deployment/09-responsible-ai.png)
+  - Settings: [10-settings.png](docs/screenshots/cloud-deployment/10-settings.png)
+  - 3D Robot Companion Closeup: [11-robot-companion.png](docs/screenshots/cloud-deployment/11-robot-companion.png)
+  - Mobile Sidebar (390×844): [12-mobile-sidebar.png](docs/screenshots/cloud-deployment/12-mobile-sidebar.png)
 
 ---
 
