@@ -10,7 +10,7 @@ const fallbackEl = document.getElementById('robot-fallback');
 
 let stageInstance = null;
 let initialized = false;
-let currentFrameHeight = 68;
+let currentFrameHeight = 60;
 
 function postToStreamlit(type, data = {}) {
   window.parent.postMessage(
@@ -26,8 +26,8 @@ function postToStreamlit(type, data = {}) {
 function computeFrameHeight() {
   const w = window.innerWidth || 256;
   if (w < 200) return 46;
-  if (w < 215) return 54;
-  return 64;
+  if (w < 215) return 52;
+  return 60;
 }
 
 function syncFrameHeight(force = false) {

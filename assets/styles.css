@@ -859,13 +859,24 @@ section[data-testid="stSidebar"] {
 }
 
 section[data-testid="stSidebar"] [data-testid="stSidebarHeader"] {
-    height: 1.5rem !important;
-    min-height: 1.5rem !important;
-    padding-top: 0.25rem !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    position: relative !important;
+    z-index: 30 !important;
+}
+
+section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] {
+    position: absolute !important;
+    top: 6px !important;
+    right: 6px !important;
+    z-index: 35 !important;
 }
 
 section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
-    padding-top: 0.35rem !important;
+    padding-top: 2px !important;
     padding-bottom: 0.85rem !important;
     padding-left: 0.72rem !important;
     padding-right: 0.72rem !important;
@@ -883,7 +894,7 @@ section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 4px 2px 12px 2px;
+    padding: 2px 2px 12px 2px;
     margin: 0 0 4px 0;
     box-sizing: border-box;
     border-bottom: 1px solid var(--tm-border-subtle);
@@ -1063,8 +1074,8 @@ section[data-testid="stSidebar"] iframe[title*="talentmatch_robot_companion"] {
 }
 
 section[data-testid="stSidebar"] [data-testid="stElementContainer"]:has(iframe[title*="talentmatch_robot_companion"]) {
-    margin-bottom: -6px !important;
-    padding-bottom: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
 }
 
 .tm-robot-fallback-slot {

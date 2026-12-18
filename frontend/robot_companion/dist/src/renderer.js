@@ -42,8 +42,8 @@ export class RobotCompanionStage {
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(28, 3.6, 0.1, 30);
-    this.camera.position.set(0, 0.76, 3.42);
-    this.camera.lookAt(0, 0.75, 0);
+    this.camera.position.set(0, 0.76, 3.22);
+    this.camera.lookAt(0, 0.76, 0);
 
     this.renderer = null;
     this.lights = {};
