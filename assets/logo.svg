@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="tm-grad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#8B5CF6"/>
+    </linearGradient>
+    <linearGradient id="tm-accent" x1="16" y1="16" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#C7D2FE"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#tm-grad)"/>
+  <rect x="5" y="5" width="54" height="54" rx="15" stroke="#A5B4FC" stroke-opacity="0.35" stroke-width="1.5"/>
+  <path d="M20 22H44M32 22V44" stroke="url(#tm-accent)" stroke-width="4.2" stroke-linecap="round"/>
+  <circle cx="44" cy="39" r="6" fill="#10B981" stroke="#0B1120" stroke-width="2"/>
+  <path d="M41.5 39L43.2 40.7L46.8 37.1" stroke="#0B1120" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
