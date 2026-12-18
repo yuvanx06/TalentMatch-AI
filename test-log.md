@@ -10,8 +10,8 @@
 ## 1. Automated Test Suite Summary
 
 - **Command Executed:** `.venv\Scripts\python.exe -m pytest tests\ -v`
-- **Outcome:** **35 passed in 2.26s** (0 failed, 0 skipped, 0 mocked failures)
-- **Live Groq Integration Summary:** Executed cleanly against live Groq API using `qwen/qwen3.8-27b` (V1 vs. V2 experiment) and `openai/gpt-oss-20b` (Stages 1–4 optimization benchmarks up to 52/52 eligible candidates). Both mocked failure-path tests and live Groq integration tests are explicitly distinguished below.
+- **Outcome:** **41 passed in 5.21s** (0 failed, 0 skipped, 0 mocked failures)
+- **Live Groq Integration Summary:** Executed cleanly against live Groq API using `qwen/qwen3.8-27b` (V1 vs. V2 experiment) and `openai/gpt-oss-20b` (Stages 1–4 optimization benchmarks up to 52/52 eligible candidates). Persistence restoration and refresh/restart recovery tests were verified using local SQLite + mocked/pre-computed records (`tests/test_persistence.py` + `AppTest`) without consuming additional Groq quota.
 
 ---
 

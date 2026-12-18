@@ -39,6 +39,7 @@ Manual resume screening across dozens or hundreds of applicants is time-consumin
 - **AI Skill Extraction & Recruiter Review:** Extracts normalized `must_have_skills` and `nice_to_have_skills` from JDs, warns on unclear JDs, and lets recruiters review/edit skills prior to scoring.
 - **Deterministic Pandas Hard Filtering:** Filters by minimum experience and degree hierarchy before AI evaluation, reporting exact counts and exclusion reasons.
 - **Evidence-Anchored Scoring Engine:** Evaluates only `skills`, `experience_years`, `projects`, and `certifications` (omitting `candidate_id` and `degree` from AI prompts), caches results by input hash, isolates failed calls, and computes totals locally via Pandas.
+- **Automatic Local Persistence & Portable JSON Recovery:** Automatically checkpoints datasets, job configurations, evaluations, failures, cache entries, and review statuses to workspace-isolated local SQLite (`data/.local_state/talentmatch_local.db`) after every evaluation, surviving browser refreshes and server restarts without re-running Groq. Includes validated JSON session export/import for portable recovery.
 - **Ranked Shortlist & Candidate Inspector:** Interactive filtering, equal-rank tie handling, descriptive score bands, per-component progress bars, human review status tagging, and CSV exports.
 - **Side-by-Side Comparison:** Compares any two evaluated candidates across rubric scores, shared/unique skills, qualification gaps, and identical-qualification detection.
 - **Responsible AI Dashboard:** Live payload privacy inspection, single-candidate repeatability check (5-point tolerance), and controlled identical-pair evaluation.
@@ -268,9 +269,11 @@ python -m pytest tests/ -v
 
 ---
 
-## 16. Deployment Instructions (Streamlit Community Cloud)
+### 16. Deployment Instructions & Cloud Storage Limitations (Streamlit Community Cloud)
 
-1. Push the repository to GitHub (confirming `.env` and `.streamlit/secrets.toml` are excluded by `.gitignore`).
+> **Cloud Persistence Limitation:** Local SQLite persistence (`data/.local_state/talentmatch_local.db`) is enabled only for local runs. On Streamlit Community Cloud—where containers may restart or be shared across sessions—shared SQLite persistence is automatically disabled (`is_local_persistence_enabled() == False`) to prevent ephemeral data loss and cross-user data exposure. Use **Export Analysis Session (.json)** and **Import Analysis Session (.json)** on the AI Analysis page for portable session recovery in cloud deployments.
+
+1. Push the repository to GitHub (confirming `.env`, `data/.local_state/`, and `.streamlit/secrets.toml` are excluded by `.gitignore`).
 2. Open [Streamlit Community Cloud](https://share.streamlit.io/) and click **Create app**.
 3. Select the GitHub repository, branch (`main`), and set **Main file path** to `app.py`.
 4. Open **Advanced settings → Secrets** and add:

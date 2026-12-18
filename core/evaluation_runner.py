@@ -11,6 +11,7 @@ import pandas as pd
 from core.ai_engine import (
     CandidateEvaluationRecord,
     compute_evaluation_cache_key,
+    compute_prompt_content_hash,
     evaluate_candidate,
 )
 from core.data_validator import extract_ai_safe_candidate_payload
@@ -22,7 +23,7 @@ from core.groq_client import (
     GroqRateLimitError,
 )
 from core.scoring_engine import build_ranked_results_dataframe
-from core.session_state import compute_analysis_config_signature
+from core.session_state import compute_analysis_config_signature, persist_current_state
 
 
 @dataclass
@@ -106,6 +107,17 @@ def execute_evaluation_queue(
     subset = eligible_df[eligible_df["candidate_id"].isin(candidate_ids_to_run)]
     total_eligible = int(len(eligible_df))
     total_batch = int(len(subset))
+
+    db_store = None
+    workspace_id = str(state.get("workspace_id", "local-default"))
+    prompt_content_hash = compute_prompt_content_hash(prompt_version)
+    analysis_sig = compute_analysis_config_signature(state)
+    state["analysis_signature"] = analysis_sig
+    if state.get("persistence_enabled"):
+        from core.persistence import PersistenceStore
+
+        db_store = PersistenceStore()
+        persist_current_state(state, store=db_store)
 
     start_ts = time.perf_counter()
     batch_processed = 0
@@ -203,6 +215,8 @@ def execute_evaluation_queue(
                 failed.pop(cid, None)
                 cache_hits_this_run += 1
                 state["analysis_cache_hits"] = int(state.get("analysis_cache_hits", 0)) + 1
+                if db_store is not None:
+                    db_store.save_single_evaluation(workspace_id, evaluations[cid], analysis_sig, prompt_content_hash)
             else:
                 call_t0 = time.perf_counter()
                 try:
@@ -224,23 +238,33 @@ def execute_evaluation_queue(
                     tokens_this_run += rec.total_tokens
                     state["analysis_api_requests"] = client.rate_limit_snapshot.total_requests
                     state["analysis_total_tokens"] = int(state.get("analysis_total_tokens", 0)) + rec.total_tokens
+                    if db_store is not None:
+                        db_store.save_single_evaluation(workspace_id, rec, analysis_sig, prompt_content_hash)
                 except GroqQuotaExhaustedError as exc:
                     stop_status = "paused"
                     stop_message = str(exc)
                     failed[cid] = str(exc)
+                    if db_store is not None:
+                        db_store.save_failed_evaluation(workspace_id, cid, str(exc), analysis_sig)
                     break
                 except GroqRateLimitError as exc:
                     stop_status = "paused"
                     stop_message = str(exc)
                     failed[cid] = str(exc)
+                    if db_store is not None:
+                        db_store.save_failed_evaluation(workspace_id, cid, str(exc), analysis_sig)
                     break
                 except GroqAuthError as exc:
                     stop_status = "failed"
                     stop_message = str(exc)
                     failed[cid] = str(exc)
+                    if db_store is not None:
+                        db_store.save_failed_evaluation(workspace_id, cid, str(exc), analysis_sig)
                     break
                 except (GroqClientError, Exception) as exc:
                     failed[cid] = str(exc)
+                    if db_store is not None:
+                        db_store.save_failed_evaluation(workspace_id, cid, str(exc), analysis_sig)
 
             # Incremental checkpoint into Pandas results_df after every candidate
             state["results_df"] = build_ranked_results_dataframe(
@@ -289,6 +313,8 @@ def execute_evaluation_queue(
         state["analysis_signature"] = compute_analysis_config_signature(state)
         state["analysis_completed_count"] = len(evaluations)
         state["rate_limit_snapshot"] = client.rate_limit_snapshot
+        if db_store is not None:
+            persist_current_state(state, store=db_store)
 
         return BatchRunSummary(
             status=final_status,

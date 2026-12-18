@@ -32,3 +32,11 @@ Thumbs.db
 *.log
 tmp/
 temp/
+
+# Local SQLite Persistence (runtime user/workspace state)
+data/.local_state/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3

@@ -14,7 +14,7 @@ from components.cards import (
     render_skill_tags,
 )
 from core.scoring_engine import build_ranked_results_dataframe
-from core.session_state import invalidate_if_stale
+from core.session_state import invalidate_if_stale, persist_current_state
 
 
 REVIEW_OPTIONS = (
@@ -257,5 +257,6 @@ def render_shortlist_page() -> None:
         )
         if st.button("💾 Save Review Status", width="stretch"):
             st.session_state.setdefault("review_status", {})[selected_cid] = new_rev
-            st.success(f"Marked {selected_cid} as '{new_rev}'.")
+            persist_current_state(st.session_state)
+            st.success(f"Marked {selected_cid} as '{new_rev}' and saved.")
             st.rerun()

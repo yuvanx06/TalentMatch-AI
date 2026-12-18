@@ -6,6 +6,7 @@ import streamlit as st
 
 from components.sidebar import render_sidebar
 from components.styles import apply_theme_styles
+from core.persistence import restore_workspace_into_state, sanitize_workspace_id
 from core.session_state import init_session_state
 from views.ai_analysis import render_ai_analysis_page
 from views.candidate_upload import render_candidate_upload_page
@@ -29,8 +30,19 @@ st.set_page_config(
 def main() -> None:
     """Application entrypoint routing across persistent multi-page views."""
     init_session_state(st.session_state)
+
+    if not st.session_state.get("_persistence_restored"):
+        raw_ws = st.query_params.get("ws", "local-default")
+        ws_id = sanitize_workspace_id(raw_ws)
+        restore_workspace_into_state(st.session_state, ws_id)
+
     apply_theme_styles(st.session_state.get("theme_mode", "dark"))
     active_page = render_sidebar()
+
+    if st.session_state.get("_restored_notice"):
+        st.info(f"💾 {st.session_state.pop('_restored_notice')}")
+    if st.session_state.get("_restored_warning"):
+        st.warning(f"⚠️ {st.session_state.pop('_restored_warning')}")
 
     page_router = {
         "Overview": render_dashboard_page,

@@ -33,6 +33,17 @@ def load_prompt_template(filename: str) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def compute_prompt_content_hash(prompt_version: str = "v2") -> str:
+    """Return SHA-256 hash of the active scoring + skill extraction prompt files."""
+    scoring_file = (
+        "candidate_scoring_v1.txt" if prompt_version == "v1" else "candidate_scoring_v2.txt"
+    )
+    scoring_text = load_prompt_template(scoring_file)
+    extract_text = load_prompt_template("skill_extraction.txt")
+    combined = f"{prompt_version}\n{scoring_text}\n---\n{extract_text}".encode("utf-8")
+    return hashlib.sha256(combined).hexdigest()
+
+
 def normalize_skill_list(skills: list[str]) -> list[str]:
     """Deduplicate skills case-insensitively while preserving clean formatting."""
     seen: set[str] = set()
@@ -211,8 +222,10 @@ def compute_evaluation_cache_key(
     model_name: str,
     prompt_version: str,
     rubric_signature: str = RUBRIC_SIGNATURE,
+    prompt_content_hash: str | None = None,
 ) -> str:
     """Compute a deterministic cache key from allowlisted qualifications and job config."""
+    resolved_prompt_hash = prompt_content_hash or compute_prompt_content_hash(prompt_version)
     normalized_payload = {
         "skills": "; ".join(
             sorted(s.strip().lower() for s in str(candidate_payload.get("skills", "")).split(";") if s.strip())
@@ -229,6 +242,7 @@ def compute_evaluation_cache_key(
         "min_experience": float(min_experience),
         "model": model_name,
         "prompt_version": prompt_version,
+        "prompt_content_hash": resolved_prompt_hash,
         "rubric": rubric_signature,
     }
     encoded = json.dumps(canonical, sort_keys=True).encode("utf-8")

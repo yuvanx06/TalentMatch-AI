@@ -13,7 +13,7 @@ from components.cards import (
 )
 from components.charts import chart_candidate_comparison_bars
 from core.scoring_engine import compare_two_candidates
-from core.session_state import invalidate_if_stale
+from core.session_state import invalidate_if_stale, persist_current_state
 
 
 def render_comparison_page() -> None:
@@ -47,8 +47,12 @@ def render_comparison_page() -> None:
     with col_b:
         cand_b_id = st.selectbox("Select Candidate B", options=ids, index=idx_b)
 
+    prev_a = st.session_state.get("compare_candidate_a")
+    prev_b = st.session_state.get("compare_candidate_b")
     st.session_state["compare_candidate_a"] = cand_a_id
     st.session_state["compare_candidate_b"] = cand_b_id
+    if cand_a_id != prev_a or cand_b_id != prev_b:
+        persist_current_state(st.session_state)
 
     if cand_a_id == cand_b_id:
         st.warning("Select two different candidate IDs to perform a side-by-side comparison.")

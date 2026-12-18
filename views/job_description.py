@@ -12,6 +12,7 @@ from core.groq_client import GroqClient, GroqClientError, get_groq_config
 from core.session_state import (
     get_sample_jds_path,
     invalidate_if_stale,
+    persist_current_state,
 )
 
 
@@ -63,6 +64,7 @@ def render_job_description_page() -> None:
                 st.session_state["approved_nice_to_have"] = []
                 st.session_state["extraction_warning"] = ""
                 invalidate_if_stale(st.session_state)
+                persist_current_state(st.session_state)
                 st.rerun()
 
     st.markdown("#### Role Details & Screening Configuration")
@@ -145,6 +147,7 @@ def render_job_description_page() -> None:
         st.session_state["approved_nice_to_have"] = []
         st.session_state["extraction_warning"] = ""
         invalidate_if_stale(st.session_state)
+        persist_current_state(st.session_state)
         st.rerun()
 
     if save_clicked or extract_clicked or continue_clicked:
@@ -155,6 +158,7 @@ def render_job_description_page() -> None:
         st.session_state["score_threshold"] = float(threshold_input)
         st.session_state["max_shortlist"] = int(max_shortlist_input)
         invalidate_if_stale(st.session_state)
+        persist_current_state(st.session_state)
 
     if save_clicked:
         st.success("Job configuration saved.")
@@ -175,6 +179,7 @@ def render_job_description_page() -> None:
                     if res.job_title and not st.session_state["job_title"]:
                         st.session_state["job_title"] = res.job_title
                     invalidate_if_stale(st.session_state)
+                    persist_current_state(st.session_state)
                     if res.has_clear_skills:
                         st.success(
                             f"Extracted {len(res.must_have_skills)} must-have and "
@@ -222,6 +227,7 @@ def render_job_description_page() -> None:
         if parsed_must or parsed_nice:
             st.session_state["extraction_warning"] = ""
         invalidate_if_stale(st.session_state)
+        persist_current_state(st.session_state)
         st.success("Approved skills updated.")
         st.rerun()
 

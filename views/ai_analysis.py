@@ -14,7 +14,18 @@ from components.cards import (
 from core.data_processor import apply_hard_filters
 from core.evaluation_runner import execute_evaluation_queue, get_pending_candidate_ids
 from core.groq_client import GroqClient, GroqClientError, get_groq_config
-from core.session_state import invalidate_if_stale
+from core.persistence import (
+    PersistenceStore,
+    export_session_json,
+    import_session_json,
+    restore_workspace_into_state,
+    sanitize_workspace_id,
+)
+from core.session_state import (
+    invalidate_analysis_results,
+    invalidate_if_stale,
+    persist_current_state,
+)
 
 STATUS_LABELS = {
     "idle": "Ready to evaluate",
@@ -107,9 +118,10 @@ def render_ai_analysis_page() -> None:
     if df is None or df.empty:
         render_empty_state(
             "Candidate Dataset Required",
-            "Load the built-in demo dataset or upload an anonymized CSV in Candidate Management before running AI analysis.",
+            "Load the built-in demo dataset or upload an anonymized CSV in Candidate Management, or restore/import a saved session below.",
             icon="📂",
         )
+        _render_session_recovery_panel(eligible_count=0)
         return
 
     must_have = st.session_state.get("approved_must_have", [])
@@ -120,6 +132,7 @@ def render_ai_analysis_page() -> None:
             "Go to Job Description, enter or load a job description, and extract/approve required skills before starting candidate evaluation.",
             icon="📝",
         )
+        _render_session_recovery_panel(eligible_count=0)
         return
 
     f_res = apply_hard_filters(
@@ -307,3 +320,141 @@ def render_ai_analysis_page() -> None:
                 mime="text/csv",
                 width="stretch",
             )
+
+    _render_session_recovery_panel(eligible_count=f_res.eligible_count)
+
+
+def _render_session_recovery_panel(eligible_count: int) -> None:
+    """Render persistent storage status, workspace isolation, and JSON session export/import."""
+    st.markdown("---")
+    st.markdown("#### Persistent Storage & Session Recovery")
+
+    ws_id = str(st.session_state.get("workspace_id", "local-default"))
+    pers_enabled = bool(st.session_state.get("persistence_enabled", False))
+    last_saved = st.session_state.get("last_saved_at") or "Not saved yet"
+    cand_df = st.session_state.get("candidates_df")
+    cand_count = int(len(cand_df)) if cand_df is not None and not cand_df.empty else 0
+    eval_count = len(st.session_state.get("evaluations", {}))
+    failed_count = len(st.session_state.get("failed_evaluations", {}))
+    pending_count = max(0, eligible_count - eval_count - failed_count) if eligible_count > 0 else 0
+    saved_status = STATUS_LABELS.get(st.session_state.get("analysis_status", "idle"), "Idle")
+
+    s1, s2, s3, s4, s5, s6 = st.columns(6)
+    s1.metric("Workspace", ws_id)
+    s2.metric("Saved Status", saved_status)
+    s3.metric("Candidates", cand_count)
+    s4.metric("Evaluated", eval_count)
+    s5.metric("Pending", pending_count)
+    s6.metric("Storage Mode", "SQLite Local" if pers_enabled else "Cloud JSON")
+    st.caption(f"**Last Saved:** {last_saved} | **Note:** Local SQLite persists across refreshes/restarts; use JSON Export/Import for portable or cloud recovery.")
+
+    # Workspace switcher (isolated per ID; never lists other workspaces)
+    w1, w2 = st.columns([2.2, 1.0])
+    with w1:
+        ws_input = st.text_input(
+            "Switch / Create Isolated Workspace ID",
+            value=ws_id,
+            key="ws_id_switcher_input",
+            help="Each workspace ID maintains isolated SQLite state and never exposes other workspaces.",
+        )
+    with w2:
+        st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
+        if st.button("🔀 Switch Workspace", width="stretch"):
+            target_ws = sanitize_workspace_id(ws_input)
+            if target_ws != ws_id:
+                st.query_params["ws"] = target_ws
+                invalidate_analysis_results(st.session_state)
+                st.session_state["candidates_df"] = None
+                st.session_state["dataset_source_name"] = ""
+                st.session_state["dataset_signature"] = ""
+                st.session_state["job_title"] = ""
+                st.session_state["job_description"] = ""
+                st.session_state["approved_must_have"] = []
+                st.session_state["approved_nice_to_have"] = []
+                st.session_state["extracted_must_have"] = []
+                st.session_state["extracted_nice_to_have"] = []
+                st.session_state["review_status"] = {}
+                restore_workspace_into_state(st.session_state, target_ws)
+                st.rerun()
+
+    # Recovery actions
+    r1, r2, r3, r4 = st.columns(4)
+    with r1:
+        if st.button("♻️ Restore Previous Analysis", width="stretch", disabled=not pers_enabled):
+            info = restore_workspace_into_state(st.session_state, ws_id)
+            if info.get("restored"):
+                st.success(
+                    f"Restored {info.get('candidates', 0)} candidates and {info.get('evaluations', 0)} compatible evaluations."
+                )
+            else:
+                st.info(info.get("reason", "Nothing to restore for this workspace."))
+            st.rerun()
+    with r2:
+        session_bytes = export_session_json(st.session_state)
+        st.download_button(
+            "📦 Export Analysis Session",
+            data=session_bytes,
+            file_name=f"talentmatch_session_{ws_id}.json",
+            mime="application/json",
+            width="stretch",
+        )
+    with r3:
+        if st.button("🗑️ Clear Saved Analysis", width="stretch"):
+            st.session_state["confirm_clear_saved"] = True
+    with r4:
+        if st.button("🆕 Start New Analysis", width="stretch"):
+            st.session_state["confirm_new_analysis"] = True
+
+    if st.session_state.get("confirm_clear_saved"):
+        st.warning("Confirm permanently deleting saved evaluation results for this workspace? (Dataset & JD are preserved.)")
+        c1, c2 = st.columns(2)
+        with c1:
+            if st.button("Yes, Clear Saved Analysis", type="primary", width="stretch"):
+                invalidate_analysis_results(st.session_state)
+                if pers_enabled:
+                    PersistenceStore().clear_saved_analysis(ws_id, keep_dataset_and_jd=True)
+                    persist_current_state(st.session_state)
+                st.session_state["confirm_clear_saved"] = False
+                st.success("Saved analysis cleared.")
+                st.rerun()
+        with c2:
+            if st.button("Cancel", key="cancel_clear_saved", width="stretch"):
+                st.session_state["confirm_clear_saved"] = False
+                st.rerun()
+
+    if st.session_state.get("confirm_new_analysis"):
+        st.warning("Confirm starting a new analysis? Current evaluation scores will be cleared.")
+        n1, n2 = st.columns(2)
+        with n1:
+            if st.button("Yes, Start New Analysis", type="primary", width="stretch"):
+                invalidate_analysis_results(st.session_state)
+                if pers_enabled:
+                    PersistenceStore().clear_saved_analysis(ws_id, keep_dataset_and_jd=True)
+                    persist_current_state(st.session_state)
+                st.session_state["confirm_new_analysis"] = False
+                st.success("Ready for new analysis.")
+                st.rerun()
+        with n2:
+            if st.button("Cancel", key="cancel_new_analysis", width="stretch"):
+                st.session_state["confirm_new_analysis"] = False
+                st.rerun()
+
+    # Portable JSON Import
+    uploaded_session = st.file_uploader(
+        "Import Analysis Session (.json)",
+        type=["json"],
+        key="session_json_uploader",
+        help="Restore a previously exported TalentMatch AI session JSON (validated for schema & privacy).",
+    )
+    if uploaded_session is not None:
+        if st.button("📥 Import Analysis Session", width="content"):
+            ok, msg = import_session_json(
+                uploaded_session.getvalue(),
+                st.session_state,
+                workspace_id=ws_id,
+            )
+            if ok:
+                st.success(msg)
+                st.rerun()
+            else:
+                st.error(msg)

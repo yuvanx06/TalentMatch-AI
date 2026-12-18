@@ -9,6 +9,7 @@ from typing import Any, MutableMapping
 
 import pandas as pd
 
+from core.ai_engine import compute_prompt_content_hash
 from core.groq_client import DEFAULT_GROQ_MODEL, get_groq_config
 
 
@@ -83,6 +84,14 @@ def init_session_state(state: MutableMapping[str, Any]) -> None:
         "band_moderate_min": 60.0,
         "confirm_clear_results": False,
         "confirm_reset_app": False,
+        "confirm_clear_saved": False,
+        # Persistence metadata
+        "workspace_id": "local-default",
+        "persistence_enabled": False,
+        "last_saved_at": "",
+        "_persistence_restored": False,
+        "_restored_notice": "",
+        "_restored_warning": "",
     }
 
     for key, default_val in defaults.items():
@@ -110,6 +119,7 @@ def compute_analysis_config_signature(state: MutableMapping[str, Any]) -> str:
         "approved_nice_to_have": [s.lower() for s in state.get("approved_nice_to_have", [])],
         "groq_model": str(state.get("groq_model", DEFAULT_GROQ_MODEL)),
         "prompt_version": str(state.get("prompt_version", "v2")),
+        "prompt_content_hash": compute_prompt_content_hash(str(state.get("prompt_version", "v2"))),
         "rubric": "50-15-20-10-5",
     }
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
@@ -138,6 +148,20 @@ def invalidate_analysis_results(state: MutableMapping[str, Any]) -> None:
     state["identical_pair_result"] = None
 
 
+def persist_current_state(state: MutableMapping[str, Any], store: Any | None = None) -> str:
+    """Persist current workspace state to local SQLite when persistence is enabled."""
+    if not state.get("persistence_enabled"):
+        return ""
+    from core.persistence import PersistenceStore, is_local_persistence_enabled
+
+    if not is_local_persistence_enabled():
+        return ""
+    db = store or PersistenceStore()
+    saved_at = db.save_workspace_state(str(state.get("workspace_id", "local-default")), state)
+    state["last_saved_at"] = saved_at
+    return saved_at
+
+
 def invalidate_if_stale(state: MutableMapping[str, Any]) -> bool:
     """Check if job/dataset/model/prompt changed since last analysis; invalidate if stale."""
     current_sig = compute_analysis_config_signature(state)
@@ -147,6 +171,14 @@ def invalidate_if_stale(state: MutableMapping[str, Any]) -> bool:
     )
     if last_sig and last_sig != current_sig and has_results:
         invalidate_analysis_results(state)
+        if state.get("persistence_enabled"):
+            from core.persistence import PersistenceStore
+
+            PersistenceStore().clear_saved_analysis(
+                str(state.get("workspace_id", "local-default")),
+                keep_dataset_and_jd=True,
+            )
+            persist_current_state(state)
         return True
     return False
 
@@ -167,6 +199,14 @@ def set_active_dataset(
     if new_sig != old_sig:
         state["review_status"] = {}
         invalidate_analysis_results(state)
+        if state.get("persistence_enabled"):
+            from core.persistence import PersistenceStore
+
+            PersistenceStore().clear_saved_analysis(
+                str(state.get("workspace_id", "local-default")),
+                keep_dataset_and_jd=True,
+            )
+    persist_current_state(state)
 
 
 def clear_active_dataset(state: MutableMapping[str, Any]) -> None:
@@ -177,14 +217,31 @@ def clear_active_dataset(state: MutableMapping[str, Any]) -> None:
     state["dataset_signature"] = ""
     state["review_status"] = {}
     invalidate_analysis_results(state)
+    if state.get("persistence_enabled"):
+        from core.persistence import PersistenceStore
+
+        PersistenceStore().clear_saved_analysis(
+            str(state.get("workspace_id", "local-default")),
+            keep_dataset_and_jd=True,
+        )
+    persist_current_state(state)
 
 
 def reset_entire_session(state: MutableMapping[str, Any]) -> None:
     """Reset the entire application session state cleanly."""
+    ws = str(state.get("workspace_id", "local-default"))
+    pers_enabled = bool(state.get("persistence_enabled", False))
+    if pers_enabled:
+        from core.persistence import PersistenceStore
+
+        PersistenceStore().clear_saved_analysis(ws, keep_dataset_and_jd=False)
     keys = list(state.keys())
     for k in keys:
         del state[k]
     init_session_state(state)
+    state["workspace_id"] = ws
+    state["persistence_enabled"] = pers_enabled
+    state["_persistence_restored"] = True
 
 
 def get_demo_dataset_path() -> Path:

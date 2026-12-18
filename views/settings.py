@@ -15,6 +15,7 @@ from core.groq_client import (
 from core.session_state import (
     invalidate_analysis_results,
     invalidate_if_stale,
+    persist_current_state,
     reset_entire_session,
 )
 
@@ -67,6 +68,7 @@ def render_settings_page() -> None:
         if selected_model != st.session_state.get("groq_model"):
             st.session_state["groq_model"] = selected_model
             invalidate_if_stale(st.session_state)
+            persist_current_state(st.session_state)
 
         prompt_opts = ["v2", "v1"]
         curr_prompt = st.session_state.get("prompt_version", "v2")
@@ -83,6 +85,7 @@ def render_settings_page() -> None:
         if selected_prompt != st.session_state.get("prompt_version"):
             st.session_state["prompt_version"] = selected_prompt
             invalidate_if_stale(st.session_state)
+            persist_current_state(st.session_state)
 
     st.markdown("---")
     c_theme, c_rubric = st.columns(2)
@@ -124,6 +127,7 @@ def render_settings_page() -> None:
     st.session_state["band_excellent_min"] = float(ex_min)
     st.session_state["band_strong_min"] = float(st_min)
     st.session_state["band_moderate_min"] = float(mo_min)
+    persist_current_state(st.session_state)
 
     st.markdown("---")
     st.markdown("#### Destructive Session Controls")
@@ -138,6 +142,14 @@ def render_settings_page() -> None:
             with cc1:
                 if st.button("Yes, Clear Results", type="primary", width="stretch"):
                     invalidate_analysis_results(st.session_state)
+                    if st.session_state.get("persistence_enabled"):
+                        from core.persistence import PersistenceStore
+
+                        PersistenceStore().clear_saved_analysis(
+                            str(st.session_state.get("workspace_id", "local-default")),
+                            keep_dataset_and_jd=True,
+                        )
+                        persist_current_state(st.session_state)
                     st.session_state["confirm_clear_results"] = False
                     st.success("Evaluation results cleared.")
                     st.rerun()

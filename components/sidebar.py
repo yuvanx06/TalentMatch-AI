@@ -83,12 +83,18 @@ def render_sidebar() -> str:
             else "⚪ Not run"
         )
 
+        ws_id = st.session_state.get("workspace_id", "local-default")
+        pers_mode = "SQLite Local" if st.session_state.get("persistence_enabled") else "JSON Export/Import"
+        saved_at = st.session_state.get("last_saved_at") or "Not saved yet"
+
         st.markdown(
             f"""
             <div class="tm-sidebar-status">
                 <div><strong>Groq API:</strong> {api_status}</div>
                 <div><strong>Dataset:</strong> {dataset_status}</div>
                 <div><strong>Analysis:</strong> {eval_status}</div>
+                <div><strong>Workspace:</strong> <code>{ws_id}</code> ({pers_mode})</div>
+                <div><strong>Last Saved:</strong> {saved_at}</div>
                 <div style="margin-top: 0.45rem; padding-top: 0.45rem; border-top: 1px solid var(--tm-border);">
                     <strong>Version:</strong> v1.0.0 &nbsp;|&nbsp; <strong>ID:</strong> AI-12
                 </div>
