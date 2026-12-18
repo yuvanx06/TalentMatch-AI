@@ -225,13 +225,13 @@ def render_job_description_page() -> None:
         st.success("Approved skills updated.")
         st.rerun()
 
-    # Live Hard Filter Preview
+    # Live Hard Filter Preview (uses current widget values so changes preview immediately)
     df = st.session_state.get("candidates_df")
     if df is not None and not df.empty:
         f_res = apply_hard_filters(
             df,
-            min_experience=float(st.session_state.get("min_experience", 0.0)),
-            degree_requirement=str(st.session_state.get("degree_requirement", "Any")),
+            min_experience=float(min_exp_input),
+            degree_requirement=str(deg_input),
         )
         st.session_state["filter_result"] = f_res
         st.markdown("---")

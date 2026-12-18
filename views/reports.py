@@ -63,13 +63,12 @@ def render_reports_page() -> None:
     # Export Center
     st.markdown("#### Downloadable Reports")
     has_results = results_df is not None and not results_df.empty
-    has_compare = (
-        has_results
-        and len(results_df) >= 2
-        and st.session_state.get("compare_candidate_a")
-        and st.session_state.get("compare_candidate_b")
-        and st.session_state.get("compare_candidate_a") != st.session_state.get("compare_candidate_b")
-    )
+    comp_a = st.session_state.get("compare_candidate_a")
+    comp_b = st.session_state.get("compare_candidate_b")
+    if has_results and len(results_df) >= 2 and (not comp_a or not comp_b or comp_a == comp_b):
+        comp_a = str(results_df.iloc[0]["candidate_id"])
+        comp_b = str(results_df.iloc[1]["candidate_id"])
+    has_compare = bool(has_results and len(results_df) >= 2 and comp_a and comp_b and comp_a != comp_b)
 
     e1, e2, e3, e4 = st.columns(4)
     with e1:
@@ -126,8 +125,8 @@ def render_reports_page() -> None:
         if has_compare:
             comp = compare_two_candidates(
                 results_df,
-                st.session_state["compare_candidate_a"],
-                st.session_state["compare_candidate_b"],
+                comp_a,
+                comp_b,
             )
             comp_csv = comp["comparison_table"].to_csv(index=False).encode("utf-8")
         else:

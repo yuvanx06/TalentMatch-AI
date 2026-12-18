@@ -165,7 +165,7 @@ def extract_skills_from_jd(
         system_prompt="You are a strict JSON skill extraction assistant.",
         user_prompt=prompt,
         temperature=0.0,
-        max_tokens=700,
+        max_tokens=1200,
     )
 
     try:
@@ -285,7 +285,7 @@ def evaluate_candidate(
         system_prompt="You are an evidence-based recruitment scoring engine. Return strict JSON only.",
         user_prompt=prompt,
         temperature=0.0,
-        max_tokens=900,
+        max_tokens=1500,
     )
 
     try:
@@ -332,3 +332,35 @@ def evaluate_candidate(
         model_used=client.model,
         cache_key=cache_key,
     )
+
+
+def generate_candidate_justification(
+    client: GroqClient,
+    job_title: str,
+    matched_skills: list[str],
+    missing_skills: list[str],
+    candidate_row: dict[str, Any] | Any,
+) -> list[str]:
+    """Generate a two-line justification via candidate_justification.txt when needed."""
+    safe_payload = extract_ai_safe_candidate_payload(candidate_row)
+    template = load_prompt_template("candidate_justification.txt")
+    prompt = template.format(
+        job_title=job_title.strip(),
+        matched_skills=", ".join(matched_skills) if matched_skills else "None",
+        missing_skills=", ".join(missing_skills) if missing_skills else "None",
+        experience_years=safe_payload["experience_years"],
+        candidate_projects=safe_payload["projects"],
+        candidate_certifications=safe_payload["certifications"],
+    )
+    raw_json = client.chat_json(
+        system_prompt="Return ONLY valid JSON with a 2-line justification array.",
+        user_prompt=prompt,
+        temperature=0.0,
+        max_tokens=300,
+    )
+    lines = [str(x).strip() for x in raw_json.get("justification", []) if str(x).strip()]
+    if not lines:
+        raise GroqResponseError("Justification generation returned empty lines.")
+    if len(lines) == 1:
+        lines.append("Missing or undocumented requirements should be verified by human reviewers.")
+    return lines[:2]

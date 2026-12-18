@@ -211,14 +211,14 @@ python -m pytest tests/ -v
 
 ---
 
-## 11. Groq API Configuration & Model Used
+### 11. Groq API Configuration & Model Used
 
 1. Copy `.env.example` to `.env`:
    ```env
    GROQ_API_KEY=your_groq_api_key_here
-   GROQ_MODEL=llama-3.3-70b-versatile
+   GROQ_MODEL=qwen/qwen3.8-27b
    ```
-2. **Default Model:** `llama-3.3-70b-versatile` (verified production Groq model; configurable via `GROQ_MODEL` environment variable, `.streamlit/secrets.toml`, or the in-app Settings page, alongside `llama-3.1-8b-instant`).
+2. **Default Model:** `qwen/qwen3.8-27b` (verified live on Groq's `/models` endpoint; also supports `openai/gpt-oss-120b` and `openai/gpt-oss-20b`, configurable via `GROQ_MODEL` environment variable, `.streamlit/secrets.toml`, or the in-app Settings page).
 3. If `GROQ_API_KEY` is missing, dataset exploration, validation, and filtering remain available while live AI operations are gracefully disabled with setup instructions.
 
 ---
@@ -252,8 +252,9 @@ python -m pytest tests/ -v
 
 ## 14. Testing Results & Prompt Improvement Experiment
 
-- **Automated Test Suite:** 28/28 tests passed (`pytest tests/ -v`) covering CSV validation, privacy rejections, hard filters, mocked Groq failures/retries, out-of-range Pydantic rejections, prompt-injection defense, ranking, comparison, CSV exports, session persistence, stale invalidation, and V1/V2 template contracts. See [test-log.md](test-log.md) for full details.
-- **Live Groq Integration & V1 vs. V2 Experiment:** **BLOCKED** in this environment because `GROQ_API_KEY` is not set. Run `python scripts/run_evaluation.py` with a valid `GROQ_API_KEY` to execute the controlled V1 vs. V2 repeatability experiment and record observed live score deltas in `test-log.md`.
+- **Automated Test Suite:** 30/30 tests passed (`pytest tests/ -v`, 4.72s) covering CSV validation, privacy rejections, hard filters, mocked Groq failures/retries, out-of-range Pydantic rejections, prompt-injection defense, ranking, comparison, CSV exports, session persistence, stale invalidation, and V1/V2 template contracts. See [test-log.md](test-log.md) for full details.
+- **Live Groq Integration & End-to-End Verification (`qwen/qwen3.8-27b`):** Verified live connection check, live skill extraction (`9` must-have, `4` nice-to-have for Python Developer), live 7/7 candidate scoring (`CAN-003` top at `88.0`), live repeatability stability test (`CAN-001`: `72.0` vs `72.0` in UI; `90.0` vs `90.0` in CLI script, diff `0.0`), and live controlled identical-pair check (`CAN-059` vs `CAN-060`: `77.0` vs `77.0`, diff `0.0`).
+- **Live Prompt V1 vs. V2 Experiment:** Executed via `python scripts/run_evaluation.py` across 5 eligible profiles x 2 uncached runs x 2 versions. Both `v1` and `v2` achieved `0.0` mean absolute difference at `temperature=0.0`; `v2`'s proportional anchor formula tightened calibration on partial matches (`CAN-059`/`CAN-060`: `87.0` in `v1` -> `77.0` in `v2`). Full table recorded in [test-log.md](test-log.md).
 
 ---
 

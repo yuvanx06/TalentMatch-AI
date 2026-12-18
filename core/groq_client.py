@@ -28,10 +28,11 @@ if not logger.handlers:
     logger.addHandler(handler)
 logger.setLevel(logging.INFO)
 
-DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile"
+DEFAULT_GROQ_MODEL = "qwen/qwen3.8-27b"
 SUPPORTED_GROQ_MODELS: tuple[str, ...] = (
-    "llama-3.3-70b-versatile",
-    "llama-3.1-8b-instant",
+    "qwen/qwen3.8-27b",
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b",
 )
 
 
@@ -71,6 +72,7 @@ def _read_secret_or_env(key: str, default: str = "") -> str:
 
 def get_groq_config() -> dict[str, Any]:
     """Return non-sensitive Groq configuration status for UI and runtime checks."""
+    load_dotenv(override=False)
     api_key = _read_secret_or_env("GROQ_API_KEY")
     model = _read_secret_or_env("GROQ_MODEL", DEFAULT_GROQ_MODEL) or DEFAULT_GROQ_MODEL
     is_placeholder = api_key in ("", "your_groq_api_key_here", "REPLACE_ME")
@@ -119,8 +121,8 @@ class GroqClient:
         api_key: str | None = None,
         model: str | None = None,
         timeout: float = 30.0,
-        max_retries: int = 3,
-        base_backoff: float = 1.0,
+        max_retries: int = 4,
+        base_backoff: float = 2.0,
         sdk_client: Any | None = None,
     ) -> None:
         cfg = get_groq_config()
@@ -188,7 +190,15 @@ class GroqClient:
                     self.max_retries + 1,
                 )
                 if attempt < self.max_retries:
-                    time.sleep(self.base_backoff * (2**attempt))
+                    wait_sec = self.base_backoff * (2**attempt)
+                    try:
+                        headers = getattr(getattr(exc, "response", None), "headers", None) or {}
+                        retry_after = headers.get("retry-after")
+                        if retry_after is not None:
+                            wait_sec = max(wait_sec, min(float(retry_after) + 0.5, 30.0))
+                    except (TypeError, ValueError):
+                        pass
+                    time.sleep(wait_sec)
                     continue
                 raise GroqRateLimitError(
                     "Groq API rate limit exceeded after multiple retries. Please wait briefly and retry."
@@ -247,7 +257,7 @@ class GroqClient:
                 system_prompt="Return only valid JSON.",
                 user_prompt='Respond with {"status": "ok"}',
                 temperature=0.0,
-                max_tokens=32,
+                max_tokens=500,
             )
             if str(payload.get("status", "")).lower() == "ok":
                 return True, f"Connected to Groq using model '{self.model}'."

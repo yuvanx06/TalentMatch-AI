@@ -48,10 +48,16 @@ def render_shortlist_page() -> None:
     f_res = st.session_state.get("filter_result")
     evals = st.session_state.get("evaluations", {})
     if f_res is not None and evals:
+        band_cfg = (
+            float(st.session_state.get("band_excellent_min", 90.0)),
+            float(st.session_state.get("band_strong_min", 75.0)),
+            float(st.session_state.get("band_moderate_min", 60.0)),
+        )
         results_df = build_ranked_results_dataframe(
             f_res.eligible_df,
             evals,
             st.session_state.get("review_status", {}),
+            band_thresholds=band_cfg,
         )
         st.session_state["results_df"] = results_df
 
@@ -89,11 +95,19 @@ def render_shortlist_page() -> None:
         )
         skill_filter = st.multiselect("Filter by Matched Skills", options=all_matched_skills)
 
+    max_shortlist_cap = int(st.session_state.get("max_shortlist", 0))
+    size_options = ["All Evaluated", "Top 5", "Top 10", "Custom"]
+    if max_shortlist_cap > 0:
+        cap_label = f"Configured Cap (Top {max_shortlist_cap})"
+        size_options.insert(0, cap_label)
+    else:
+        cap_label = ""
+
     s1, s2 = st.columns([1.5, 2.5])
     with s1:
         size_choice = st.selectbox(
             "Shortlist Size",
-            options=["All Evaluated", "Top 5", "Top 10", "Custom"],
+            options=size_options,
         )
     with s2:
         custom_n = len(results_df)
@@ -117,7 +131,9 @@ def render_shortlist_page() -> None:
         req_set = set(skill_filter)
         filtered = filtered[filtered["matched_skills"].apply(lambda lst: req_set.issubset(set(lst)))]
 
-    if size_choice == "Top 5":
+    if cap_label and size_choice == cap_label:
+        filtered = filtered.head(max_shortlist_cap)
+    elif size_choice == "Top 5":
         filtered = filtered.head(5)
     elif size_choice == "Top 10":
         filtered = filtered.head(10)

@@ -16,9 +16,20 @@ DEFAULT_SCORE_BANDS = (
 )
 
 
-def classify_score_band(score: float) -> str:
+def classify_score_band(
+    score: float,
+    excellent_min: float = 90.0,
+    strong_min: float = 75.0,
+    moderate_min: float = 60.0,
+) -> str:
     """Return a descriptive match indicator band (not a hiring decision)."""
-    for min_val, label in DEFAULT_SCORE_BANDS:
+    bands = (
+        (float(excellent_min), "Excellent documented match"),
+        (float(strong_min), "Strong documented match"),
+        (float(moderate_min), "Moderate documented match"),
+        (0.0, "Limited documented match"),
+    )
+    for min_val, label in bands:
         if score >= min_val:
             return label
     return "Limited documented match"
@@ -63,6 +74,7 @@ def build_ranked_results_dataframe(
     eligible_df: pd.DataFrame,
     evaluations: dict[str, CandidateEvaluationRecord],
     review_status_map: dict[str, str] | None = None,
+    band_thresholds: tuple[float, float, float] = (90.0, 75.0, 60.0),
 ) -> pd.DataFrame:
     """Merge candidate metadata with validated AI component scores and rank via Pandas."""
     if eligible_df is None or eligible_df.empty or not evaluations:
@@ -132,7 +144,14 @@ def build_ranked_results_dataframe(
             axis=1,
         )
 
-    df["match_band"] = df["match_score"].apply(classify_score_band)
+    df["match_band"] = df["match_score"].apply(
+        lambda s: classify_score_band(
+            float(s),
+            excellent_min=band_thresholds[0],
+            strong_min=band_thresholds[1],
+            moderate_min=band_thresholds[2],
+        )
+    )
 
     # Equal ranks for equal scores (competition ranking: 1, 2, 2, 4)
     df["rank"] = df["match_score"].rank(method="min", ascending=False).astype(int)

@@ -102,6 +102,7 @@ def _run_evaluations(
                 evaluations[cid] = rec
                 cache[c_key] = rec
                 failed.pop(cid, None)
+                time.sleep(0.5)
             except (GroqClientError, Exception) as exc:
                 failed[cid] = str(exc)
 
@@ -119,10 +120,16 @@ def _run_evaluations(
     # Step 6: Calculating scores via Pandas
     progress_bar.progress(95, text="Calculating scores...")
     status_box.info("Step 6/7: Calculating final scores with Pandas...")
+    band_cfg = (
+        float(st.session_state.get("band_excellent_min", 90.0)),
+        float(st.session_state.get("band_strong_min", 75.0)),
+        float(st.session_state.get("band_moderate_min", 60.0)),
+    )
     results_df = build_ranked_results_dataframe(
         eligible_df=eligible_df,
         evaluations=evaluations,
         review_status_map=st.session_state.get("review_status", {}),
+        band_thresholds=band_cfg,
     )
     st.session_state["results_df"] = results_df
     st.session_state["analysis_signature"] = compute_analysis_config_signature(st.session_state)

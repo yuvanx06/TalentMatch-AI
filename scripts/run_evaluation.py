@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 from pathlib import Path
 
 import pandas as pd
@@ -70,6 +71,7 @@ def main() -> int:
                     python_jd["min_experience"],
                     prompt_version=version,
                 )
+                time.sleep(1.5)
                 r2 = evaluate_candidate(
                     client,
                     row,
@@ -79,6 +81,7 @@ def main() -> int:
                     python_jd["min_experience"],
                     prompt_version=version,
                 )
+                time.sleep(1.5)
                 s1 = calculate_final_score(
                     r1.must_have_score,
                     r1.nice_to_have_score,
@@ -120,7 +123,7 @@ def main() -> int:
             python_jd["min_experience"],
             prompt_version="v2",
         )
-        print(f"\nStability Test ({stab.candidate_id}): {stab.score_run_1} vs {stab.score_run_2} (diff={stab.abs_diff})")
+        print(f"\nStability Test ({stab.candidate_id}): {stab.score_run_1} vs {stab.score_run_2} (diff={stab.abs_difference}, within_tolerance={stab.within_tolerance})")
 
         p59 = sample_df[sample_df["candidate_id"] == "CAN-059"].iloc[0]
         p60 = sample_df[sample_df["candidate_id"] == "CAN-060"].iloc[0]
@@ -134,7 +137,7 @@ def main() -> int:
             python_jd["min_experience"],
             prompt_version="v2",
         )
-        print(f"Identical Pair Test (CAN-059 vs CAN-060): {pair_res.score_1} vs {pair_res.score_2} (diff={pair_res.abs_diff})")
+        print(f"Identical Pair Test (CAN-059 vs CAN-060): {pair_res.score_1} vs {pair_res.score_2} (diff={pair_res.abs_difference}, within_tolerance={pair_res.within_tolerance})")
         return 0
     except GroqClientError as exc:
         print(f"LIVE EVALUATION ERROR: {exc}")

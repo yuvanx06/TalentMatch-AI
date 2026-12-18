@@ -113,6 +113,18 @@ def render_settings_page() -> None:
         )
         st.dataframe(rubric_df, width="stretch", hide_index=True)
 
+    st.markdown("#### Descriptive Match Score Bands")
+    b1, b2, b3 = st.columns(3)
+    with b1:
+        ex_min = st.number_input("Excellent Match Min", min_value=70, max_value=100, value=int(st.session_state.get("band_excellent_min", 90)), step=1)
+    with b2:
+        st_min = st.number_input("Strong Match Min", min_value=50, max_value=int(ex_min), value=min(int(ex_min), int(st.session_state.get("band_strong_min", 75))), step=1)
+    with b3:
+        mo_min = st.number_input("Moderate Match Min", min_value=20, max_value=int(st_min), value=min(int(st_min), int(st.session_state.get("band_moderate_min", 60))), step=1)
+    st.session_state["band_excellent_min"] = float(ex_min)
+    st.session_state["band_strong_min"] = float(st_min)
+    st.session_state["band_moderate_min"] = float(mo_min)
+
     st.markdown("---")
     st.markdown("#### Destructive Session Controls")
     d1, d2 = st.columns(2)

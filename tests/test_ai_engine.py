@@ -219,3 +219,23 @@ def test_t19_prompt_injection_and_privacy_isolation():
     # Matched/missing skills reconciled strictly against approved requirements
     assert rec.matched_skills == ["Python"]
     assert rec.missing_skills == ["SQL", "Docker"]
+
+
+def test_justification_prompt_helper():
+    """Justification helper loads prompts/candidate_justification.txt and returns 2 lines."""
+    from core.ai_engine import generate_candidate_justification
+
+    mock_sdk = MagicMock()
+    mock_sdk.chat.completions.create.return_value = _mock_sdk_response(
+        json.dumps({"justification": ["Strong Python backend skills.", "Docker needs verification."]})
+    )
+    client = GroqClient(api_key="test_key_valid", sdk_client=mock_sdk)
+    lines = generate_candidate_justification(
+        client,
+        "Python Developer",
+        ["Python"],
+        ["Docker"],
+        {"experience_years": 3.0, "skills": "Python", "projects": "API", "certifications": "none"},
+    )
+    assert len(lines) == 2
+    assert "Python" in lines[0]

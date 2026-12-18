@@ -73,6 +73,8 @@ MAX_EXPERIENCE_YEARS = 60.0
 _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 _PHONE_RE = re.compile(r"(?:\+?\d{1,3}[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}\b")
 _SSN_RE = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
+_LINKEDIN_RE = re.compile(r"linkedin\.com/in/[A-Za-z0-9\-_%]+", re.IGNORECASE)
+_SELF_ID_RE = re.compile(r"\bmy name is\s+[A-Za-z]+\b", re.IGNORECASE)
 
 
 @dataclass
@@ -102,7 +104,34 @@ def _detect_prohibited_columns(raw_columns: list[str]) -> list[str]:
             flagged.append(str(raw_col).strip())
             continue
         tokens = set(norm.split("_"))
-        if any(base in tokens for base in ("name", "email", "phone", "gender", "age", "race", "ethnicity", "religion", "photo", "photograph", "disability", "address", "ssn")):
+        if any(
+            base in tokens
+            for base in (
+                "name",
+                "email",
+                "phone",
+                "mobile",
+                "telephone",
+                "gender",
+                "sex",
+                "age",
+                "dob",
+                "birthdate",
+                "race",
+                "ethnicity",
+                "religion",
+                "marital",
+                "photo",
+                "photograph",
+                "avatar",
+                "headshot",
+                "disability",
+                "address",
+                "ssn",
+                "nationality",
+                "citizenship",
+            )
+        ):
             # Exclude legitimate technical words if any; candidate_id is allowed
             if norm != "candidate_id":
                 flagged.append(str(raw_col).strip())
@@ -118,6 +147,10 @@ def detect_pii_in_text(text: str) -> list[str]:
         findings.append("phone number pattern")
     if _SSN_RE.search(text):
         findings.append("SSN-like pattern")
+    if _LINKEDIN_RE.search(text):
+        findings.append("personal profile URL pattern")
+    if _SELF_ID_RE.search(text):
+        findings.append("self-identifying name phrase")
     return findings
 
 

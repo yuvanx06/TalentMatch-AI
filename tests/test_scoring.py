@@ -152,3 +152,11 @@ def test_t24_prompt_v1_vs_v2_templates():
     assert r_v2.prompt_version == "v2"
     assert "EXPLICIT SCORING ANCHORS" in prompts_seen["v2"]
     assert "EXPLICIT SCORING ANCHORS" not in prompts_seen["v1"]
+
+
+def test_configurable_score_bands():
+    """Custom band thresholds accurately classify candidate match indicators."""
+    from core.scoring_engine import classify_score_band
+
+    assert classify_score_band(88.0, excellent_min=85.0, strong_min=70.0, moderate_min=55.0) == "Excellent documented match"
+    assert classify_score_band(72.0, excellent_min=85.0, strong_min=70.0, moderate_min=55.0) == "Strong documented match"

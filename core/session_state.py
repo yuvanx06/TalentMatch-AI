@@ -70,6 +70,9 @@ def init_session_state(state: MutableMapping[str, Any]) -> None:
         # Settings
         "groq_model": cfg["model"] or DEFAULT_GROQ_MODEL,
         "prompt_version": "v2",
+        "band_excellent_min": 90.0,
+        "band_strong_min": 75.0,
+        "band_moderate_min": 60.0,
         "confirm_clear_results": False,
         "confirm_reset_app": False,
     }
