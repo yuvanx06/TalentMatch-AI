@@ -1051,3 +1051,27 @@ section[data-testid="stSidebar"] .stButton > button[kind="primary"] {
         min-height: 44px !important;
     }
 }
+
+/* Transparent frameless container for the 3D AI companion exclusively above TalentMatch AI brand */
+section[data-testid="stSidebar"] iframe[title*="talentmatch_robot_companion"] {
+    background: transparent !important;
+    border: none !important;
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+section[data-testid="stSidebar"] [data-testid="stElementContainer"]:has(iframe[title*="talentmatch_robot_companion"]) {
+    margin-bottom: -6px !important;
+    padding-bottom: 0 !important;
+}
+
+.tm-robot-fallback-slot {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: 60px;
+    margin-bottom: -4px;
+    background: transparent;
+}

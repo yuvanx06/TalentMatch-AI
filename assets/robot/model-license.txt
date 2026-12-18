@@ -1,0 +1,14 @@
+TalentMatch AI — 3D Robot Companion Asset & Dependency Licenses
+
+1. 3D Robot Model (`frontend/robot_companion/dist/models/talentmatch_robot.glb`)
+   - Origin: Original procedural hierarchical 3D model authored specifically for TalentMatch AI (Assignment AI-12) via `scripts/build_robot_glb.py`.
+   - Format: Binary glTF 2.0 (.glb) with physically based metallic-roughness materials and embedded `BootGreet` glTF animation clip.
+   - Copyright / License: MIT License (same as repository LICENSE). Original intellectual property; contains no external commercial or copyrighted robot assets.
+
+2. Three.js (`frontend/robot_companion/dist/vendor/three.module.min.js`, `GLTFLoader.js`, `BufferGeometryUtils.js`)
+   - Version: 0.170.0
+   - Source: https://github.com/mrdoob/three.js
+   - License: MIT License (see `frontend/robot_companion/dist/vendor/THREE_LICENSE.txt`).
+
+3. Fallback Graphic (`assets/robot/robot-fallback.svg`)
+   - Origin: Original static vector miniature fallback for non-WebGL browsers, authored for TalentMatch AI under MIT License.

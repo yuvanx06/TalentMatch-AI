@@ -6,6 +6,7 @@ import html
 from pathlib import Path
 import streamlit as st
 
+from components.robot_companion import render_robot_companion
 from core.groq_client import get_groq_config
 from core.session_state import NAV_PAGES
 
@@ -47,6 +48,7 @@ NAV_GROUPS: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
 def render_sidebar() -> str:
     """Render grouped SaaS sidebar navigation, theme toggle, and compact status panel."""
     with st.sidebar:
+        render_robot_companion()
         logo_svg = " ".join(LOGO_PATH.read_text(encoding="utf-8").splitlines()) if LOGO_PATH.exists() else ""
         st.markdown(
             f'<div class="tm-sidebar-brand"><div class="tm-sidebar-logo">{logo_svg}</div><div class="tm-sidebar-brand-text"><div class="tm-sidebar-title">TalentMatch AI</div><div class="tm-sidebar-sub">Talent Intelligence</div></div></div>',

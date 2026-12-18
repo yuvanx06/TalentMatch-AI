@@ -1,0 +1,14 @@
+{
+  "name": "talentmatch-ai-robot-companion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Genuine real-time Three.js WebGL 3D AI Companion component for TalentMatch AI sidebar.",
+  "license": "MIT",
+  "scripts": {
+    "build:glb": "python ../../scripts/build_robot_glb.py",
+    "verify:browser": "echo Run headless Chrome CDP verification against http://localhost:8501"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  }
+}
