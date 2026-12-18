@@ -1,0 +1,44 @@
+[
+  {
+    "id": "jd_python_dev",
+    "job_title": "Python Developer",
+    "min_experience": 2.0,
+    "degree_requirement": "Bachelor's or higher",
+    "description": "We are seeking a Python Developer to design, build, and maintain scalable backend services and RESTful APIs. Required qualifications include strong proficiency in Python, SQL, REST API design, FastAPI or Django, PostgreSQL, and Git version control. Experience writing automated unit tests with Pytest and debugging distributed backend services is essential. Nice-to-have skills include Docker containerization, AWS cloud services, Redis caching, and CI/CD pipelines."
+  },
+  {
+    "id": "jd_data_analyst",
+    "job_title": "Data Analyst",
+    "min_experience": 1.5,
+    "degree_requirement": "Bachelor's or higher",
+    "description": "We are looking for a Data Analyst to transform complex operational datasets into actionable business insights. Candidates must have solid expertise in SQL, Python, Pandas, data visualization (Tableau or Power BI), and statistical analysis. Proficiency in Excel and data cleaning workflows is required. Preferred qualifications include experience with Plotly, Snowflake or BigQuery, dbt, and A/B testing methodologies."
+  },
+  {
+    "id": "jd_ml_engineer",
+    "job_title": "Machine Learning Engineer",
+    "min_experience": 3.0,
+    "degree_requirement": "Master's or higher",
+    "description": "Join our applied AI team as a Machine Learning Engineer to build, evaluate, and deploy predictive and generative models. Mandatory skills include Python, Scikit-learn, PyTorch or TensorFlow, SQL, feature engineering, model evaluation, and MLOps deployment pipelines. Nice-to-have experience includes Docker, Kubernetes, MLflow, Hugging Face Transformers, and AWS SageMaker."
+  },
+  {
+    "id": "jd_fullstack_dev",
+    "job_title": "Full Stack Developer",
+    "min_experience": 2.5,
+    "degree_requirement": "Bachelor's or higher",
+    "description": "We need a Full Stack Developer capable of delivering end-to-end enterprise web applications. Must-have technical skills include JavaScript, TypeScript, React, Node.js, REST APIs, PostgreSQL or MongoDB, and HTML/CSS. Familiarity with Git and automated testing is expected. Nice-to-have skills include Next.js, Docker, GraphQL, Tailwind CSS, and cloud deployment on AWS or Azure."
+  },
+  {
+    "id": "jd_cloud_engineer",
+    "job_title": "Cloud Engineer",
+    "min_experience": 3.0,
+    "degree_requirement": "Bachelor's or higher",
+    "description": "We are hiring a Cloud Engineer to architect, automate, and secure multi-environment cloud infrastructure. Required skills include AWS or Microsoft Azure, Terraform infrastructure-as-code, Linux administration, Docker, Kubernetes, networking fundamentals, and CI/CD automation using GitHub Actions or Jenkins. Preferred skills include Python or Bash scripting, Prometheus, Grafana, and cloud security compliance."
+  },
+  {
+    "id": "jd_cybersecurity_analyst",
+    "job_title": "Cybersecurity Analyst",
+    "min_experience": 2.0,
+    "degree_requirement": "Bachelor's or higher",
+    "description": "Seeking a Cybersecurity Analyst to monitor threats, investigate incidents, and strengthen enterprise security posture. Must-have skills include SIEM monitoring (Splunk or QRadar), vulnerability assessment, network security, incident response, TCP/IP fundamentals, and Linux security. Preferred qualifications include Python scripting for security automation, penetration testing tools, OWASP Top 10 knowledge, and IAM governance."
+  }
+]
