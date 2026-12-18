@@ -59,6 +59,14 @@ def init_session_state(state: MutableMapping[str, Any]) -> None:
         "analysis_signature": "",
         "analysis_elapsed_sec": 0.0,
         "analysis_completed_count": 0,
+        "analysis_status": "idle",  # idle, preparing, evaluating, waiting_quota, paused, completed, partial, failed
+        "analysis_status_message": "",
+        "analysis_pause_requested": False,
+        "analysis_in_progress": False,
+        "analysis_cache_hits": 0,
+        "analysis_api_requests": 0,
+        "analysis_total_tokens": 0,
+        "rate_limit_snapshot": None,
         # Shortlist & Comparison state
         "review_status": {},  # candidate_id -> str
         "selected_detail_candidate": None,
@@ -102,6 +110,7 @@ def compute_analysis_config_signature(state: MutableMapping[str, Any]) -> str:
         "approved_nice_to_have": [s.lower() for s in state.get("approved_nice_to_have", [])],
         "groq_model": str(state.get("groq_model", DEFAULT_GROQ_MODEL)),
         "prompt_version": str(state.get("prompt_version", "v2")),
+        "rubric": "50-15-20-10-5",
     }
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
 
@@ -115,6 +124,13 @@ def invalidate_analysis_results(state: MutableMapping[str, Any]) -> None:
     state["analysis_signature"] = ""
     state["analysis_elapsed_sec"] = 0.0
     state["analysis_completed_count"] = 0
+    state["analysis_status"] = "idle"
+    state["analysis_status_message"] = ""
+    state["analysis_pause_requested"] = False
+    state["analysis_in_progress"] = False
+    state["analysis_cache_hits"] = 0
+    state["analysis_api_requests"] = 0
+    state["analysis_total_tokens"] = 0
     state["selected_detail_candidate"] = None
     state["compare_candidate_a"] = None
     state["compare_candidate_b"] = None

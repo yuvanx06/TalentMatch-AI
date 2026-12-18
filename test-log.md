@@ -10,8 +10,8 @@
 ## 1. Automated Test Suite Summary
 
 - **Command Executed:** `.venv\Scripts\python.exe -m pytest tests\ -v`
-- **Outcome:** **30 passed in 4.72s** (0 failed, 0 skipped, 0 mocked failures)
-- **Live Groq Integration Summary:** Executed cleanly against live Groq API using `qwen/qwen3.8-27b` after configuring `GROQ_API_KEY` in `.env`. Both mocked failure-path tests and live Groq integration tests are explicitly distinguished below.
+- **Outcome:** **35 passed in 2.26s** (0 failed, 0 skipped, 0 mocked failures)
+- **Live Groq Integration Summary:** Executed cleanly against live Groq API using `qwen/qwen3.8-27b` (V1 vs. V2 experiment) and `openai/gpt-oss-20b` (Stages 1–4 optimization benchmarks up to 52/52 eligible candidates). Both mocked failure-path tests and live Groq integration tests are explicitly distinguished below.
 
 ---
 
@@ -95,9 +95,27 @@ Added explicit proportional anchor baseline (`round(50 * matched_must_have_count
 
 ---
 
-## 5. Issues Found & Fixed During Audit
+## 5. Issues Found & Fixed During Audit & Optimization
 
-1. **Retired Model ID on Groq Account:** Default `llama-3.3-70b-versatile` returned HTTP 404 (`model_not_found`). Verified live `/models` list and updated default to `qwen/qwen3.8-27b` (supporting `openai/gpt-oss-120b` and `openai/gpt-oss-20b`).
-2. **Reasoning Model Token Budget in `test_connection()`:** `max_tokens=32` caused `gpt-oss-*` models to emit `json_validate_failed`. Increased to `500` (and `1200`/`1500` for extraction/scoring).
-3. **Groq Free-Tier 429 Recovery:** Initial 1s/2s/4s backoff failed under ~18s TPM windows. Updated `GroqClient` to honor `Retry-After` response headers (`max_retries=4, base_backoff=2.0`) and added `0.5s` pacing in `views/ai_analysis.py`.
-4. **Live Hard Filter Preview Lag & Unused Controls:** Wired current widget values into `views/job_description.py` preview, wired `max_shortlist` cap and configurable bands into `views/shortlist.py`/`views/settings.py`, added top-2 comparison export fallback in `views/reports.py`, and fixed `.abs_difference` in `scripts/run_evaluation.py`.
+### Original Manual 52-Candidate Failure Evidence (Preserved Baseline)
+- **Total Eligible Candidates:** `52`
+- **Successful Evaluations:** `34`
+- **Failed Evaluations:** `18` (`65.4%` completion rate)
+- **Elapsed Time:** `2651.04s` (~44.2 minutes)
+- **Observed Errors:** `Groq API rate limit exceeded after multiple retries`, `Candidate CAN-018 failed schema/range validation with four CandidateEvaluationSchema validation errors`, excessive execution time, incomplete evaluation.
+
+### Root Causes & Applied Optimizations
+1. **Retired Model ID & Reasoning Token Bloat:** `llama-3.3-70b-versatile` returned 404; reasoning models without `reasoning_effort="low"` spent `1,167` reasoning tokens + `960` prompt tokens = `2,309` tokens/candidate on an `8,000 TPM` / `100 RPD` free-tier limit. Switched default to `openai/gpt-oss-20b` (`reasoning_effort="low"`) and compressed `prompts/candidate_scoring_v2.txt` to ~`522` prompt tokens (`~1,250` total tokens/candidate).
+2. **Groq Free-Tier TPM/RPD Scheduling (`core/rate_limiter.py`):** Added proactive `x-ratelimit-*` header tracking (`remaining_tokens`, `reset_tokens_sec`, `remaining_requests`) and immediate `GroqQuotaExhaustedError` fail-fast on RPD/TPD exhaustion (0 wasted retries).
+3. **Structured Output Corrective Retry (`core/ai_engine.py`):** Added one bounded corrective retry on `ValidationError`/`GroqResponseError` without clamping invalid scores or inventing missing fields.
+4. **Checkpointing, Pause & Resume (`core/evaluation_runner.py`, `views/ai_analysis.py`):** Incremental per-candidate checkpointing, identical-profile cache sharing (`CAN-059`/`CAN-060`), rerun guard, Resume Pending, Retry Failed, and partial shortlist banner.
+
+### Post-Optimization Live Benchmark Results (`openai/gpt-oss-20b`, Python Developer JD)
+
+| Stage | Target | Succeeded | Failed | Elapsed (s) | Avg (s/cand) | Total Tokens | Rate-Limit Hits (429) | Retries | Cache Hits |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Baseline (Pre-Fix) | 52 | 34 | 18 | 2651.04 | 77.97 | N/A | Multiple | Exhausted | 0 |
+| Stage 1 (incl. `CAN-018`) | 3 | 3 | 0 | 3.35 | 1.12 | 3,732 | 0 | 0 | 0 |
+| Stage 2 | 5 | 5 | 0 | 65.49 | 13.10 | 6,182 | 0 | 0 | 0 |
+| Stage 3 | 10 | 10 | 0 | 71.86 | 7.19 | 13,061 | 1 | 1 | 0 |
+| **Stage 4 (Full Eligible)** | **52** | **52** | **0** | **540.68** | **10.40** | **65,088** | **0** | **0** | **1** |

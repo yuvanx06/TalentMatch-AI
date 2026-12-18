@@ -216,9 +216,9 @@ python -m pytest tests/ -v
 1. Copy `.env.example` to `.env`:
    ```env
    GROQ_API_KEY=your_groq_api_key_here
-   GROQ_MODEL=qwen/qwen3.8-27b
+   GROQ_MODEL=openai/gpt-oss-20b
    ```
-2. **Default Model:** `qwen/qwen3.8-27b` (verified live on Groq's `/models` endpoint; also supports `openai/gpt-oss-120b` and `openai/gpt-oss-20b`, configurable via `GROQ_MODEL` environment variable, `.streamlit/secrets.toml`, or the in-app Settings page).
+2. **Default Model:** `openai/gpt-oss-20b` (with `reasoning_effort="low"`, verified live on Groq's `/models` endpoint; also supports `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`, and `allam-2-7b`, configurable via `GROQ_MODEL` environment variable, `.streamlit/secrets.toml`, or the in-app Settings page).
 3. If `GROQ_API_KEY` is missing, dataset exploration, validation, and filtering remain available while live AI operations are gracefully disabled with setup instructions.
 
 ---
@@ -252,9 +252,9 @@ python -m pytest tests/ -v
 
 ## 14. Testing Results & Prompt Improvement Experiment
 
-- **Automated Test Suite:** 30/30 tests passed (`pytest tests/ -v`, 4.72s) covering CSV validation, privacy rejections, hard filters, mocked Groq failures/retries, out-of-range Pydantic rejections, prompt-injection defense, ranking, comparison, CSV exports, session persistence, stale invalidation, and V1/V2 template contracts. See [test-log.md](test-log.md) for full details.
-- **Live Groq Integration & End-to-End Verification (`qwen/qwen3.8-27b`):** Verified live connection check, live skill extraction (`9` must-have, `4` nice-to-have for Python Developer), live 7/7 candidate scoring (`CAN-003` top at `88.0`), live repeatability stability test (`CAN-001`: `72.0` vs `72.0` in UI; `90.0` vs `90.0` in CLI script, diff `0.0`), and live controlled identical-pair check (`CAN-059` vs `CAN-060`: `77.0` vs `77.0`, diff `0.0`).
-- **Live Prompt V1 vs. V2 Experiment:** Executed via `python scripts/run_evaluation.py` across 5 eligible profiles x 2 uncached runs x 2 versions. Both `v1` and `v2` achieved `0.0` mean absolute difference at `temperature=0.0`; `v2`'s proportional anchor formula tightened calibration on partial matches (`CAN-059`/`CAN-060`: `87.0` in `v1` -> `77.0` in `v2`). Full table recorded in [test-log.md](test-log.md).
+- **Automated Test Suite:** 35/35 tests passed (`pytest tests/ -v`, 2.26s) covering CSV validation, privacy rejections, hard filters, rate-limit scheduling/RPD fail-fast, corrective schema retry, pause/resume checkpointing, duplicate-rerun protection, prompt-injection defense, ranking, comparison, CSV exports, session persistence, stale invalidation, and V1/V2 template contracts. See [test-log.md](test-log.md) for full details.
+- **Live Groq Full-Scale Benchmark (`openai/gpt-oss-20b`, 52 Eligible Candidates):** `52/52` succeeded (`100.0%` completion, `0` failed, `0` rate-limit errors, `540.68s` total / `10.40s` avg, `1` identical-profile cache hit on `CAN-059`/`CAN-060`).
+- **Live Prompt V1 vs. V2 Experiment (`qwen/qwen3.8-27b`):** Executed via `python scripts/run_evaluation.py` across 5 eligible profiles x 2 uncached runs x 2 versions. Both `v1` and `v2` achieved `0.0` mean absolute difference at `temperature=0.0`; `v2`'s proportional anchor formula tightened calibration on partial matches (`CAN-059`/`CAN-060`: `87.0` in `v1` -> `77.0` in `v2`). Full table recorded in [test-log.md](test-log.md).
 
 ---
 

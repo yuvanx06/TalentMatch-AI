@@ -61,6 +61,12 @@ def render_shortlist_page() -> None:
         )
         st.session_state["results_df"] = results_df
 
+    if f_res is not None and len(results_df) < f_res.eligible_count:
+        st.warning(
+            f"Partial Evaluation Results: Showing {len(results_df)} of {f_res.eligible_count} eligible candidates "
+            "evaluated so far. Return to AI Analysis to resume pending or retry failed candidates."
+        )
+
     threshold = float(st.session_state.get("score_threshold", 60.0))
     meeting_threshold = int((results_df["match_score"] >= threshold).sum())
     avg_score = round(float(results_df["match_score"].mean()), 1)

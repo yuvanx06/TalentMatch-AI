@@ -1,8 +1,7 @@
-"""AI Analysis workspace: hard filtering, Groq evaluation with caching, progress, and retries."""
+"""AI Analysis workspace: quota-aware Groq evaluation, checkpointing, pause/resume, and retries."""
 
 from __future__ import annotations
 
-import time
 import pandas as pd
 import streamlit as st
 
@@ -12,45 +11,30 @@ from components.cards import (
     render_page_header,
     render_skill_tags,
 )
-from core.ai_engine import compute_evaluation_cache_key, evaluate_candidate
 from core.data_processor import apply_hard_filters
-from core.data_validator import extract_ai_safe_candidate_payload, validate_candidates_csv
+from core.evaluation_runner import execute_evaluation_queue, get_pending_candidate_ids
 from core.groq_client import GroqClient, GroqClientError, get_groq_config
-from core.scoring_engine import build_ranked_results_dataframe
-from core.session_state import compute_analysis_config_signature, invalidate_if_stale
+from core.session_state import invalidate_if_stale
+
+STATUS_LABELS = {
+    "idle": "Ready to evaluate",
+    "preparing": "Preparing analysis",
+    "evaluating": "Evaluating candidates",
+    "waiting_quota": "Waiting for API quota",
+    "paused": "Analysis paused",
+    "completed": "Analysis completed",
+    "partial": "Analysis partially completed",
+    "failed": "Evaluation failed",
+}
 
 
-def _run_evaluations(
-    eligible_df: pd.DataFrame,
-    candidate_ids_to_run: list[str],
-    bypass_cache: bool,
-) -> None:
-    """Execute Groq evaluations with real progress reporting, caching, and error isolation."""
-    progress_bar = st.progress(0, text="Validating candidate data...")
+def _run_batch(eligible_df: pd.DataFrame, candidate_ids: list[str], bypass_cache: bool) -> None:
+    """Execute evaluation queue with real-time Streamlit progress and quota updates."""
+    progress_bar = st.progress(0, text="Preparing analysis...")
     status_box = st.empty()
-    metrics_box = st.empty()
+    telemetry_box = st.empty()
 
-    start_ts = time.perf_counter()
-
-    # Step 1: Validate candidate data
-    status_box.info("Step 1/7: Validating candidate data...")
-    time.sleep(0.05)
-
-    # Step 2: Hard filters already applied
-    progress_bar.progress(8, text="Applying hard filters...")
-    status_box.info("Step 2/7: Applying hard filters...")
-
-    # Step 3: Preparing job requirements
-    progress_bar.progress(14, text="Preparing job requirements...")
-    status_box.info("Step 3/7: Preparing job requirements...")
-
-    job_title = st.session_state.get("job_title", "")
-    must_have = st.session_state.get("approved_must_have", [])
-    nice_to_have = st.session_state.get("approved_nice_to_have", [])
-    min_exp = float(st.session_state.get("min_experience", 0.0))
     model_name = st.session_state.get("groq_model")
-    prompt_version = st.session_state.get("prompt_version", "v2")
-
     try:
         client = GroqClient(model=model_name)
     except GroqClientError as exc:
@@ -58,105 +42,64 @@ def _run_evaluations(
         status_box.error(f"Cannot initialize Groq client: {exc}")
         return
 
-    cache: dict = st.session_state.setdefault("evaluation_cache", {})
-    evaluations: dict = st.session_state.setdefault("evaluations", {})
-    failed: dict = st.session_state.setdefault("failed_evaluations", {})
+    def _on_progress(info: dict) -> None:
+        batch_done = info["batch_done"]
+        batch_total = max(1, info["batch_total"])
+        pct = min(99, int((batch_done / batch_total) * 100))
+        label = STATUS_LABELS.get(info["status"], "Evaluating candidates")
+        progress_bar.progress(pct, text=f"{label}: {info['status_message']}")
 
-    subset = eligible_df[eligible_df["candidate_id"].isin(candidate_ids_to_run)]
-    total_to_eval = len(subset)
-    completed = 0
-
-    for _, row in subset.iterrows():
-        cid = str(row["candidate_id"])
-        pct = 15 + int((completed / max(1, total_to_eval)) * 70)
-        progress_bar.progress(pct, text=f"Evaluating candidate qualifications ({completed}/{total_to_eval})...")
-        status_box.info(
-            f"Step 4/7: Evaluating candidate **{cid}** ({completed + 1} of {total_to_eval})..."
-        )
-
-        safe_payload = extract_ai_safe_candidate_payload(row)
-        c_key = compute_evaluation_cache_key(
-            candidate_payload=safe_payload,
-            job_title=job_title,
-            must_have_skills=must_have,
-            nice_to_have_skills=nice_to_have,
-            min_experience=min_exp,
-            model_name=client.model,
-            prompt_version=prompt_version,
-        )
-
-        if not bypass_cache and c_key in cache:
-            evaluations[cid] = cache[c_key]
-            failed.pop(cid, None)
+        if info["status"] == "waiting_quota":
+            status_box.warning(f"⏳ **{label}:** {info['status_message']}")
         else:
-            try:
-                rec = evaluate_candidate(
-                    client=client,
-                    candidate_row=row,
-                    job_title=job_title,
-                    must_have_skills=must_have,
-                    nice_to_have_skills=nice_to_have,
-                    min_experience=min_exp,
-                    prompt_version=prompt_version,
-                )
-                evaluations[cid] = rec
-                cache[c_key] = rec
-                failed.pop(cid, None)
-                time.sleep(0.5)
-            except (GroqClientError, Exception) as exc:
-                failed[cid] = str(exc)
+            status_box.info(f"⚙️ **{label}:** {info['status_message']}")
 
-        completed += 1
-        elapsed = time.perf_counter() - start_ts
-        metrics_box.caption(
-            f"Completed: {completed}/{total_to_eval} ({completed / max(1, total_to_eval) * 100:.0f}%) | "
-            f"Succeeded: {len(evaluations)} | Failed: {len(failed)} | Elapsed: {elapsed:.1f}s"
+        eta_str = f" | ETA: ~{info['eta_sec']:.0f}s" if info.get("eta_sec") is not None else ""
+        snap = info.get("snapshot")
+        quota_str = ""
+        if snap and snap.limit_requests is not None:
+            quota_str = (
+                f" | Quota: {snap.remaining_requests}/{snap.limit_requests} reqs, "
+                f"{snap.remaining_tokens or '?'}/{snap.limit_tokens or '?'} TPM"
+            )
+        telemetry_box.caption(
+            f"Progress: {batch_done}/{info['batch_total']} | "
+            f"Succeeded: {info['succeeded']}/{info['total_eligible']} | "
+            f"Failed: {info['failed']} | Pending: {info['pending']} | "
+            f"Cache Hits: {info['cache_hits']} | Elapsed: {info['elapsed_sec']:.1f}s{eta_str}{quota_str}"
         )
 
-    # Step 5: Validating AI responses
-    progress_bar.progress(90, text="Validating AI responses...")
-    status_box.info("Step 5/7: Validating AI responses...")
-
-    # Step 6: Calculating scores via Pandas
-    progress_bar.progress(95, text="Calculating scores...")
-    status_box.info("Step 6/7: Calculating final scores with Pandas...")
-    band_cfg = (
-        float(st.session_state.get("band_excellent_min", 90.0)),
-        float(st.session_state.get("band_strong_min", 75.0)),
-        float(st.session_state.get("band_moderate_min", 60.0)),
-    )
-    results_df = build_ranked_results_dataframe(
+    summary = execute_evaluation_queue(
+        state=st.session_state,
+        client=client,
         eligible_df=eligible_df,
-        evaluations=evaluations,
-        review_status_map=st.session_state.get("review_status", {}),
-        band_thresholds=band_cfg,
+        candidate_ids_to_run=candidate_ids,
+        bypass_cache=bypass_cache,
+        progress_callback=_on_progress,
     )
-    st.session_state["results_df"] = results_df
-    st.session_state["analysis_signature"] = compute_analysis_config_signature(st.session_state)
-    st.session_state["analysis_elapsed_sec"] = round(time.perf_counter() - start_ts, 2)
-    st.session_state["analysis_completed_count"] = len(evaluations)
 
-    # Step 7: Generating ranked shortlist
-    progress_bar.progress(100, text="Generating ranked shortlist...")
-    if failed:
-        status_box.warning(
-            f"Analysis finished with {len(evaluations)} succeeded and {len(failed)} failed evaluations."
-        )
+    progress_bar.progress(
+        100 if summary.status == "completed" else max(5, int((summary.succeeded / max(1, summary.total_eligible)) * 100)),
+        text=STATUS_LABELS.get(summary.status, summary.status),
+    )
+
+    if summary.status == "completed":
+        status_box.success(f"✅ {summary.status_message}")
+    elif summary.status in ("partial", "paused"):
+        status_box.warning(f"⏸️ {summary.status_message}")
     else:
-        status_box.success(
-            f"Step 7/7: Generated ranked shortlist for {len(evaluations)} eligible candidates in {st.session_state['analysis_elapsed_sec']:.1f}s."
-        )
+        status_box.error(f"❌ {summary.status_message}")
 
 
 def render_ai_analysis_page() -> None:
-    """Render the AI Analysis execution and status page."""
+    """Render the AI Analysis execution, quota telemetry, and resume controls page."""
     stale_cleared = invalidate_if_stale(st.session_state)
     if stale_cleared:
         st.info("Configuration or dataset changed; previous analysis results were cleared to prevent stale scores.")
 
     render_page_header(
         title="AI Analysis Workspace",
-        subtitle="Apply deterministic Pandas hard filters and execute transparent, rubric-anchored Groq candidate evaluations.",
+        subtitle="Apply deterministic Pandas hard filters and execute quota-aware, checkpointed Groq candidate evaluations.",
         badge="Scoring & Validation Pipeline",
     )
 
@@ -190,7 +133,7 @@ def render_ai_analysis_page() -> None:
     active_model = st.session_state.get("groq_model", groq_cfg["model"])
     prompt_ver = st.session_state.get("prompt_version", "v2")
 
-    # Summary strip
+    # Summary KPIs
     c1, c2, c3, c4 = st.columns(4)
     with c1:
         render_kpi_card("Target Role", st.session_state.get("job_title") or "Untitled Role", f"Prompt {prompt_ver.upper()}", "#6366F1")
@@ -242,59 +185,125 @@ def render_ai_analysis_page() -> None:
         )
         return
 
-    # Analysis controls
+    evals = st.session_state.get("evaluations", {})
+    failed_map = st.session_state.get("failed_evaluations", {})
+    pending_ids = get_pending_candidate_ids(f_res.eligible_df, evals)
+    unfailed_pending_ids = [cid for cid in pending_ids if cid not in failed_map]
+
+    # Action controls
     st.markdown("---")
-    ctrl1, ctrl2, ctrl3 = st.columns([1.4, 1.4, 1.4])
-    with ctrl1:
-        bypass_cache = st.checkbox(
-            "Bypass Evaluation Cache (Re-evaluate)",
-            value=False,
-            help="Force fresh Groq API calls instead of reusing cached evaluations for identical inputs.",
-        )
-    with ctrl2:
+    bypass_cache = st.checkbox(
+        "Bypass Evaluation Cache (Force Re-evaluate All)",
+        value=False,
+        help="Force fresh Groq API calls instead of reusing cached evaluations for identical inputs.",
+    )
+
+    b1, b2, b3, b4 = st.columns(4)
+    with b1:
         start_clicked = st.button(
-            f"🚀 Start AI Analysis ({f_res.eligible_count} Eligible)",
+            f"🚀 Start Analysis ({f_res.eligible_count})",
             type="primary",
             width="stretch",
         )
-    with ctrl3:
-        failed_map = st.session_state.get("failed_evaluations", {})
+    with b2:
+        resume_clicked = st.button(
+            f"▶️ Resume Pending ({len(pending_ids)})",
+            width="stretch",
+            disabled=len(pending_ids) == 0,
+        )
+    with b3:
         retry_clicked = st.button(
             f"🔄 Retry Failed ({len(failed_map)})",
             width="stretch",
             disabled=len(failed_map) == 0,
         )
+    with b4:
+        pause_clicked = st.button(
+            "⏸️ Pause Analysis",
+            width="stretch",
+            disabled=not st.session_state.get("analysis_in_progress", False),
+        )
+
+    if pause_clicked:
+        st.session_state["analysis_pause_requested"] = True
+        st.session_state["analysis_status"] = "paused"
+        st.info("Pause requested; current candidate will finish and checkpoint before stopping.")
 
     if start_clicked:
-        all_ids = f_res.eligible_df["candidate_id"].astype(str).tolist()
-        _run_evaluations(f_res.eligible_df, all_ids, bypass_cache=bypass_cache)
-
+        target_ids = (
+            f_res.eligible_df["candidate_id"].astype(str).tolist()
+            if bypass_cache
+            else (pending_ids or f_res.eligible_df["candidate_id"].astype(str).tolist())
+        )
+        _run_batch(f_res.eligible_df, target_ids, bypass_cache=bypass_cache)
+    elif resume_clicked and pending_ids:
+        _run_batch(f_res.eligible_df, unfailed_pending_ids or pending_ids, bypass_cache=False)
     elif retry_clicked and failed_map:
-        retry_ids = list(failed_map.keys())
-        _run_evaluations(f_res.eligible_df, retry_ids, bypass_cache=True)
+        _run_batch(f_res.eligible_df, list(failed_map.keys()), bypass_cache=True)
 
-    # Current execution metrics
+    # Refresh state after batch run
     evals = st.session_state.get("evaluations", {})
     failed_map = st.session_state.get("failed_evaluations", {})
+    pending_ids = get_pending_candidate_ids(f_res.eligible_df, evals)
     results_df = st.session_state.get("results_df")
+    curr_status = st.session_state.get("analysis_status", "idle")
 
-    if evals or failed_map:
-        st.markdown("#### Execution Summary")
-        m1, m2, m3, m4 = st.columns(4)
+    if evals or failed_map or curr_status != "idle":
+        st.markdown("#### Execution Summary & Quota Status")
+        st.caption(
+            f"**State:** {STATUS_LABELS.get(curr_status, curr_status)} — "
+            f"{st.session_state.get('analysis_status_message', 'Ready')}"
+        )
+
+        m1, m2, m3, m4, m5, m6 = st.columns(6)
         total_el = f_res.eligible_count
-        done_pct = round((len(evals) / max(1, total_el)) * 100.0, 1)
-        m1.metric("Completed", f"{len(evals)} / {total_el}")
-        m2.metric("Completion %", f"{done_pct:.1f}%")
-        m3.metric("Failed Evaluations", len(failed_map))
-        m4.metric("Elapsed Time", f"{st.session_state.get('analysis_elapsed_sec', 0.0):.2f} s")
+        success_rate = round((len(evals) / max(1, total_el)) * 100.0, 1)
+        m1.metric("Eligible", total_el)
+        m2.metric("Evaluated", f"{len(evals)} ({success_rate:.0f}%)")
+        m3.metric("Failed", len(failed_map))
+        m4.metric("Pending", max(0, len(pending_ids) - len(failed_map)))
+        m5.metric("Cache Hits", int(st.session_state.get("analysis_cache_hits", 0)))
+        m6.metric("Elapsed", f"{st.session_state.get('analysis_elapsed_sec', 0.0):.1f} s")
+
+        snap = st.session_state.get("rate_limit_snapshot")
+        if snap is not None and snap.total_requests > 0:
+            req_txt = f"{snap.remaining_requests}/{snap.limit_requests}" if snap.limit_requests is not None else "N/A"
+            tok_txt = f"{snap.remaining_tokens}/{snap.limit_tokens}" if snap.limit_tokens is not None else "N/A"
+            st.info(
+                f"**API Telemetry:** Requests Sent: `{snap.total_requests}` | "
+                f"Total Tokens Used: `{snap.total_tokens}` | "
+                f"Remaining Daily Requests (RPD): `{req_txt}` (resets in `{snap.reset_requests_raw or 'N/A'}`) | "
+                f"Remaining TPM: `{tok_txt}`"
+            )
 
     if failed_map:
-        with st.expander(f"⚠️ Failed Evaluations ({len(failed_map)})", expanded=True):
-            fail_rows = [{"Candidate ID": k, "Error": v} for k, v in failed_map.items()]
+        with st.expander(f"⚠️ Failed Evaluations ({len(failed_map)}) — Excluded from Ranking (Not Zero-Scored)", expanded=True):
+            fail_rows = [{"Candidate ID": k, "Reason": v} for k, v in failed_map.items()]
             st.dataframe(fail_rows, width="stretch", hide_index=True)
 
     if results_df is not None and not results_df.empty:
-        st.success("Evaluation results are ready! Inspect rankings in **Ranked Shortlist**.")
-        if st.button("🏆 View Ranked Shortlist", width="content"):
-            st.session_state["current_page"] = "Ranked Shortlist"
-            st.rerun()
+        if len(results_df) < f_res.eligible_count:
+            st.warning(
+                f"Partial results ready: {len(results_df)} of {f_res.eligible_count} eligible candidates evaluated so far."
+            )
+        else:
+            st.success(f"All {len(results_df)} eligible candidates evaluated and ranked.")
+
+        a1, a2 = st.columns(2)
+        with a1:
+            if st.button("🏆 View Successful Results in Ranked Shortlist", width="stretch"):
+                st.session_state["current_page"] = "Ranked Shortlist"
+                st.rerun()
+        with a2:
+            export_csv = (
+                results_df.drop(columns=["matched_skills", "missing_skills", "strengths", "qualification_gaps"], errors="ignore")
+                .to_csv(index=False)
+                .encode("utf-8")
+            )
+            st.download_button(
+                "⬇️ Export Successful Results (CSV)",
+                data=export_csv,
+                file_name="talentmatch_evaluated_results.csv",
+                mime="text/csv",
+                width="stretch",
+            )
