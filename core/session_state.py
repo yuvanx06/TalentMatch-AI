@@ -33,6 +33,7 @@ def init_session_state(state: MutableMapping[str, Any]) -> None:
     defaults: dict[str, Any] = {
         "current_page": "Overview",
         "theme_mode": "dark",
+        "reduced_motion": False,
         # Dataset state
         "candidates_df": None,
         "dataset_source_name": "",

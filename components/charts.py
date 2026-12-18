@@ -1,4 +1,4 @@
-"""Interactive Plotly visualizations for TalentMatch AI."""
+"""Interactive Plotly visualizations for TalentMatch AI hybrid enterprise theme."""
 
 from __future__ import annotations
 
@@ -8,22 +8,23 @@ import plotly.graph_objects as go
 
 
 def _apply_chart_theme(fig: go.Figure, theme_mode: str = "dark", height: int = 340) -> go.Figure:
-    """Apply consistent dark/light styling to Plotly figures."""
+    """Apply accessible dark/light theme styling with transparent plot backgrounds."""
     is_light = theme_mode == "light"
     font_color = "#0F172A" if is_light else "#F8FAFC"
-    grid_color = "rgba(148, 163, 184, 0.25)" if is_light else "rgba(51, 65, 85, 0.65)"
+    muted_color = "#475569" if is_light else "#CBD5E1"
+    grid_color = "rgba(148, 163, 184, 0.22)" if is_light else "rgba(38, 50, 71, 0.72)"
 
     fig.update_layout(
         height=height,
-        margin=dict(l=16, r=16, t=44, b=16),
+        margin=dict(l=16, r=16, t=46, b=16),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(family="Inter, sans-serif", color=font_color, size=12),
+        font=dict(family="Inter, sans-serif", color=muted_color, size=12),
         title_font=dict(size=15, color=font_color),
         legend=dict(bgcolor="rgba(0,0,0,0)", font=dict(color=font_color)),
     )
-    fig.update_xaxes(gridcolor=grid_color, zerolinecolor=grid_color)
-    fig.update_yaxes(gridcolor=grid_color, zerolinecolor=grid_color)
+    fig.update_xaxes(gridcolor=grid_color, zerolinecolor=grid_color, title_font=dict(color=muted_color))
+    fig.update_yaxes(gridcolor=grid_color, zerolinecolor=grid_color, title_font=dict(color=muted_color))
     return fig
 
 
@@ -34,11 +35,11 @@ def chart_score_histogram(results_df: pd.DataFrame, theme_mode: str = "dark") ->
         x="match_score",
         nbins=10,
         range_x=[0, 100],
-        title="Candidate Match Score Distribution",
-        labels={"match_score": "Match Score (0-100)", "count": "Candidates"},
+        title="Match Score Distribution",
+        labels={"match_score": "Match Score (0–100)", "count": "Candidates"},
         color_discrete_sequence=["#6366F1"],
     )
-    fig.update_traces(marker_line_width=1, marker_line_color="#1E293B")
+    fig.update_traces(marker_line_width=1, marker_line_color="#0F172A")
     return _apply_chart_theme(fig, theme_mode)
 
 
@@ -51,11 +52,11 @@ def chart_top_candidates_bar(results_df: pd.DataFrame, theme_mode: str = "dark",
         y="candidate_id",
         orientation="h",
         text="match_score",
-        title=f"Top {min(top_n, len(top))} Candidate Match Scores",
+        title=f"Top {min(top_n, len(top))} Ranked Candidates",
         labels={"match_score": "Match Score", "candidate_id": "Candidate ID"},
         color="match_score",
-        color_continuous_scale=["#8B5CF6", "#6366F1", "#10B981"],
-        range_x=[0, 105],
+        color_continuous_scale=["#4F46E5", "#8B5CF6", "#06B6D4"],
+        range_x=[0, 106],
     )
     fig.update_traces(texttemplate="%{text:.1f}", textposition="outside")
     fig.update_coloraxes(showscale=False)
@@ -90,9 +91,9 @@ def chart_degree_donut(deg_df: pd.DataFrame, theme_mode: str = "dark") -> go.Fig
         deg_df,
         names="degree",
         values="count",
-        hole=0.52,
+        hole=0.54,
         title="Degree Distribution",
-        color_discrete_sequence=["#6366F1", "#8B5CF6", "#10B981", "#F59E0B", "#3B82F6", "#EC4899"],
+        color_discrete_sequence=["#6366F1", "#8B5CF6", "#06B6D4", "#10B981", "#F59E0B", "#3B82F6"],
     )
     fig.update_traces(textposition="inside", textinfo="percent")
     return _apply_chart_theme(fig, theme_mode)
@@ -107,7 +108,7 @@ def chart_experience_distribution(exp_df: pd.DataFrame, theme_mode: str = "dark"
         text="count",
         title="Experience Distribution",
         labels={"experience_band": "Experience Band", "count": "Candidates"},
-        color_discrete_sequence=["#10B981"],
+        color_discrete_sequence=["#06B6D4"],
     )
     fig.update_traces(textposition="outside")
     return _apply_chart_theme(fig, theme_mode)
@@ -120,10 +121,10 @@ def chart_evaluation_funnel(funnel_df: pd.DataFrame, theme_mode: str = "dark") -
             y=funnel_df["stage"],
             x=funnel_df["count"],
             textinfo="value+percent initial",
-            marker=dict(color=["#6366F1", "#8B5CF6", "#3B82F6", "#10B981"]),
+            marker=dict(color=["#6366F1", "#8B5CF6", "#06B6D4", "#10B981"]),
         )
     )
-    fig.update_layout(title="Candidate Evaluation Funnel")
+    fig.update_layout(title="Recruitment Evaluation Funnel")
     return _apply_chart_theme(fig, theme_mode)
 
 
@@ -132,7 +133,7 @@ def chart_matched_vs_missing(
     missing_df: pd.DataFrame,
     theme_mode: str = "dark",
 ) -> go.Figure:
-    """Grouped bar chart comparing matched vs missing counts across approved job skills."""
+    """Stacked/grouped bar chart comparing matched vs missing counts across approved job skills."""
     m1 = matched_df.rename(columns={"count": "Matched"}) if not matched_df.empty else pd.DataFrame(columns=["skill", "Matched"])
     m2 = missing_df.rename(columns={"count": "Missing"}) if not missing_df.empty else pd.DataFrame(columns=["skill", "Missing"])
     merged = pd.merge(m1, m2, on="skill", how="outer").fillna(0)
@@ -143,8 +144,8 @@ def chart_matched_vs_missing(
     fig.add_trace(go.Bar(name="Matched", x=merged["skill"], y=merged["Matched"], marker_color="#10B981"))
     fig.add_trace(go.Bar(name="Missing", x=merged["skill"], y=merged["Missing"], marker_color="#EF4444"))
     fig.update_layout(
-        barmode="group",
-        title="Matched vs. Missing Approved Skills",
+        barmode="stack",
+        title="Approved Skill Coverage (Matched vs. Missing)",
         xaxis_title="Skill",
         yaxis_title="Candidate Count",
     )
@@ -169,7 +170,7 @@ def chart_component_averages(comp_df: pd.DataFrame, theme_mode: str = "dark") ->
             name="Max Rubric Points",
             x=comp_df["criterion"],
             y=comp_df["max_points"],
-            marker_color="rgba(148, 163, 184, 0.35)",
+            marker_color="rgba(148, 163, 184, 0.3)",
         )
     )
     fig.update_layout(
@@ -177,6 +178,23 @@ def chart_component_averages(comp_df: pd.DataFrame, theme_mode: str = "dark") ->
         title="Average Score by Rubric Criterion",
         yaxis_title="Points",
     )
+    return _apply_chart_theme(fig, theme_mode)
+
+
+def chart_experience_vs_score_scatter(results_df: pd.DataFrame, theme_mode: str = "dark") -> go.Figure:
+    """Scatter plot of experience years vs overall match score."""
+    fig = px.scatter(
+        results_df,
+        x="experience_years",
+        y="match_score",
+        color="match_band",
+        hover_data=["candidate_id", "must_have_score", "nice_to_have_score", "projects_score"],
+        title="Experience vs. Match Score",
+        labels={"experience_years": "Experience (years)", "match_score": "Match Score (0–100)", "match_band": "Match Band"},
+        color_discrete_sequence=["#10B981", "#06B6D4", "#6366F1", "#F59E0B"],
+    )
+    fig.update_traces(marker=dict(size=10, line=dict(width=1, color="#0F172A")))
+    fig.update_yaxes(range=[0, 105])
     return _apply_chart_theme(fig, theme_mode)
 
 
@@ -192,7 +210,7 @@ def chart_two_category_pie(
         go.Pie(
             labels=labels,
             values=values,
-            hole=0.55,
+            hole=0.56,
             marker=dict(colors=colors),
             textinfo="label+value+percent",
         )
@@ -203,9 +221,10 @@ def chart_two_category_pie(
 
 def chart_candidate_comparison_bars(cand_a: dict, cand_b: dict, theme_mode: str = "dark") -> go.Figure:
     """Comparative horizontal bar chart for two candidates across scoring components."""
+    nice_max = 15 if cand_a.get("nice_to_have_applicable", True) else 0
     categories = [
         "Must-Have Skills (50)",
-        "Nice-to-Have Skills (15)",
+        f"Nice-to-Have Skills ({nice_max})",
         "Experience (20)",
         "Projects (10)",
         "Certifications (5)",
@@ -246,15 +265,78 @@ def chart_candidate_comparison_bars(cand_a: dict, cand_b: dict, theme_mode: str 
             y=categories,
             x=vals_b,
             orientation="h",
-            marker_color="#8B5CF6",
+            marker_color="#06B6D4",
             text=[f"{v:.1f}" if i == 5 else str(int(v)) for i, v in enumerate(vals_b)],
             textposition="outside",
         )
     )
     fig.update_layout(
         barmode="group",
-        title=f"Component Comparison: {cand_a['candidate_id']} vs {cand_b['candidate_id']}",
+        title=f"Rubric Points: {cand_a['candidate_id']} vs {cand_b['candidate_id']}",
         xaxis_title="Points",
-        xaxis=dict(range=[0, 112]),
+        xaxis=dict(range=[0, 114]),
+    )
+    return _apply_chart_theme(fig, theme_mode, height=390)
+
+
+def chart_candidate_comparison_radar(cand_a: dict, cand_b: dict, theme_mode: str = "dark") -> go.Figure | None:
+    """Normalized radar chart across comparable rubric criteria with original values in tooltips."""
+    criteria = [
+        ("Must-Have Skills", "must_have_score", 50),
+        ("Experience", "experience_score", 20),
+        ("Projects", "projects_score", 10),
+        ("Certifications", "certifications_score", 5),
+    ]
+    if cand_a.get("nice_to_have_applicable", True) and cand_b.get("nice_to_have_applicable", True):
+        criteria.insert(1, ("Nice-to-Have Skills", "nice_to_have_score", 15))
+
+    labels = [c[0] for c in criteria]
+    pct_a = [round((float(cand_a[col]) / mx) * 100.0, 1) for _, col, mx in criteria]
+    pct_b = [round((float(cand_b[col]) / mx) * 100.0, 1) for _, col, mx in criteria]
+    hover_a = [f"{lbl}: {int(cand_a[col])} / {mx} pts ({p:.1f}%)" for (lbl, col, mx), p in zip(criteria, pct_a)]
+    hover_b = [f"{lbl}: {int(cand_b[col])} / {mx} pts ({p:.1f}%)" for (lbl, col, mx), p in zip(criteria, pct_b)]
+
+    # Close radar loop cleanly
+    labels_closed = labels + [labels[0]]
+    pct_a_closed = pct_a + [pct_a[0]]
+    pct_b_closed = pct_b + [pct_b[0]]
+    hover_a_closed = hover_a + [hover_a[0]]
+    hover_b_closed = hover_b + [hover_b[0]]
+
+    is_light = theme_mode == "light"
+    grid_col = "rgba(148, 163, 184, 0.3)" if is_light else "rgba(148, 163, 184, 0.24)"
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Scatterpolar(
+            r=pct_a_closed,
+            theta=labels_closed,
+            fill="toself",
+            name=cand_a["candidate_id"],
+            line=dict(color="#6366F1", width=2.5),
+            fillcolor="rgba(99, 102, 241, 0.22)",
+            text=hover_a_closed,
+            hoverinfo="text+name",
+        )
+    )
+    fig.add_trace(
+        go.Scatterpolar(
+            r=pct_b_closed,
+            theta=labels_closed,
+            fill="toself",
+            name=cand_b["candidate_id"],
+            line=dict(color="#06B6D4", width=2.5),
+            fillcolor="rgba(6, 182, 212, 0.2)",
+            text=hover_b_closed,
+            hoverinfo="text+name",
+        )
+    )
+    fig.update_layout(
+        title="Normalized Rubric Radar (% of Max Criterion Points)",
+        polar=dict(
+            bgcolor="rgba(0,0,0,0)",
+            radialaxis=dict(visible=True, range=[0, 100], gridcolor=grid_col, ticksuffix="%"),
+            angularaxis=dict(gridcolor=grid_col),
+        ),
     )
     return _apply_chart_theme(fig, theme_mode, height=390)

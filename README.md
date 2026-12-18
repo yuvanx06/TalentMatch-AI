@@ -287,6 +287,17 @@ python -m pytest tests/ -v
 
 ## 17. Links & Screenshots
 
-- **GitHub Repository:** `[Pending — repository created locally; push to GitHub pending user remote/auth]`
+- **GitHub Repository:** `[Pending — local branches main & feat/ui-ux-redesign ready; push pending user authorization]`
 - **Live Streamlit Application:** `[Pending — Streamlit Community Cloud deployment pending GitHub push and Secrets setup]`
-- **Application Screenshots:** `[Pending — capture after live deployment or local browser session]`
+- **Application Screenshots (Captured via Headless Chrome on Synthetic Data):**
+  - Overview (Dark): [01_overview_dark.png](docs/screenshots/01_overview_dark.png)
+  - Overview (Light): [10_overview_light.png](docs/screenshots/10_overview_light.png)
+  - Overview (Mobile 390px): [11_overview_mobile.png](docs/screenshots/11_overview_mobile.png)
+  - Candidate Management: [02_candidate_management_dark.png](docs/screenshots/02_candidate_management_dark.png)
+  - Job Description: [03_job_description_dark.png](docs/screenshots/03_job_description_dark.png)
+  - AI Analysis Engine: [04_ai_analysis_dark.png](docs/screenshots/04_ai_analysis_dark.png)
+  - Ranked Shortlist: [05_ranked_shortlist_dark.png](docs/screenshots/05_ranked_shortlist_dark.png)
+  - Candidate Comparison: [06_candidate_comparison_dark.png](docs/screenshots/06_candidate_comparison_dark.png)
+  - Reports & Analytics: [07_reports_analytics_dark.png](docs/screenshots/07_reports_analytics_dark.png)
+  - Responsible AI: [08_responsible_ai_dark.png](docs/screenshots/08_responsible_ai_dark.png)
+  - Settings: [09_settings_dark.png](docs/screenshots/09_settings_dark.png)

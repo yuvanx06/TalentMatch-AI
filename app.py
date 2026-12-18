@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
+from components.layout import render_global_footer, render_shell_breadcrumb
 from components.sidebar import render_sidebar
 from components.styles import apply_theme_styles
 from core.persistence import restore_workspace_into_state, sanitize_workspace_id
@@ -20,7 +21,7 @@ from views.shortlist import render_shortlist_page
 
 
 st.set_page_config(
-    page_title="TalentMatch AI — Intelligent Resume Shortlisting Assistant",
+    page_title="TalentMatch AI — Intelligent Screening. Explainable Decisions.",
     page_icon="🎯",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -36,8 +37,12 @@ def main() -> None:
         ws_id = sanitize_workspace_id(raw_ws)
         restore_workspace_into_state(st.session_state, ws_id)
 
-    apply_theme_styles(st.session_state.get("theme_mode", "dark"))
+    apply_theme_styles(
+        theme_mode=st.session_state.get("theme_mode", "dark"),
+        reduced_motion=bool(st.session_state.get("reduced_motion", False)),
+    )
     active_page = render_sidebar()
+    render_shell_breadcrumb(active_page)
 
     if st.session_state.get("_restored_notice"):
         st.info(f"💾 {st.session_state.pop('_restored_notice')}")
@@ -58,6 +63,7 @@ def main() -> None:
 
     renderer = page_router.get(active_page, render_dashboard_page)
     renderer()
+    render_global_footer()
 
 
 if __name__ == "__main__":

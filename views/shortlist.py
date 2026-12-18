@@ -1,7 +1,8 @@
-"""Ranked Shortlist & Candidate Detail Interface page."""
+"""Page 5 — Ranked Shortlist & Candidate Evidence Inspector."""
 
 from __future__ import annotations
 
+import html
 import pandas as pd
 import streamlit as st
 
@@ -12,10 +13,10 @@ from components.cards import (
     render_page_header,
     render_score_breakdown_bars,
     render_skill_tags,
+    render_status_pill,
 )
 from core.scoring_engine import build_ranked_results_dataframe
 from core.session_state import invalidate_if_stale, persist_current_state
-
 
 REVIEW_OPTIONS = (
     "Pending Review",
@@ -25,13 +26,24 @@ REVIEW_OPTIONS = (
 )
 
 
+def _display_band_label(score: float, ex_min: float = 90.0, st_min: float = 75.0, mo_min: float = 60.0) -> tuple[str, str]:
+    """Return presentation match label and accessible tone (does not alter stored score)."""
+    if score >= ex_min:
+        return "Very high match", "success"
+    if score >= st_min:
+        return "High match", "info"
+    if score >= mo_min:
+        return "Moderate match", "warning"
+    return "Lower match", "error"
+
+
 def render_shortlist_page() -> None:
-    """Render the Ranked Shortlist table, filters, exports, and Candidate Detail panel."""
+    """Render the Ranked Shortlist table, card view, filters, exports, and Candidate Detail panel."""
     invalidate_if_stale(st.session_state)
 
     render_page_header(
-        title="Ranked Shortlist & Candidate Details",
-        subtitle="Inspect evidence-backed rankings, filter by score or skills, mark candidates for human review, and export shortlists.",
+        title="Ranked Shortlist & Candidate Evidence",
+        subtitle="Review evidence-anchored candidate rankings, inspect rubric component scores, tag human review decisions, and export shortlists.",
         badge="Decision Support Workspace",
     )
 
@@ -40,24 +52,23 @@ def render_shortlist_page() -> None:
         render_empty_state(
             "No Evaluated Candidates Yet",
             "Run AI Analysis on eligible candidates first to populate the ranked shortlist.",
-            icon="🏆",
+            icon="★",
+            next_step="Go to AI Analysis to run or restore candidate evaluations.",
         )
         return
 
-    # Refresh review statuses into DataFrame cleanly
     f_res = st.session_state.get("filter_result")
     evals = st.session_state.get("evaluations", {})
+    ex_min = float(st.session_state.get("band_excellent_min", 90.0))
+    st_min = float(st.session_state.get("band_strong_min", 75.0))
+    mo_min = float(st.session_state.get("band_moderate_min", 60.0))
+
     if f_res is not None and evals:
-        band_cfg = (
-            float(st.session_state.get("band_excellent_min", 90.0)),
-            float(st.session_state.get("band_strong_min", 75.0)),
-            float(st.session_state.get("band_moderate_min", 60.0)),
-        )
         results_df = build_ranked_results_dataframe(
             f_res.eligible_df,
             evals,
             st.session_state.get("review_status", {}),
-            band_thresholds=band_cfg,
+            band_thresholds=(ex_min, st_min, mo_min),
         )
         st.session_state["results_df"] = results_df
 
@@ -68,40 +79,43 @@ def render_shortlist_page() -> None:
         )
 
     threshold = float(st.session_state.get("score_threshold", 60.0))
-    meeting_threshold = int((results_df["match_score"] >= threshold).sum())
+    max_shortlist_cap = int(st.session_state.get("max_shortlist", 0))
+    meeting_threshold_df = results_df[results_df["match_score"] >= threshold]
+    meeting_threshold = int(len(meeting_threshold_df))
+    shortlisted_count = min(meeting_threshold, max_shortlist_cap) if max_shortlist_cap > 0 else meeting_threshold
     avg_score = round(float(results_df["match_score"].mean()), 1)
     max_score = round(float(results_df["match_score"].max()), 1)
 
-    # Summary Cards
-    k1, k2, k3, k4 = st.columns(4)
+    # 5 Summary KPI Cards
+    k1, k2, k3, k4, k5 = st.columns(5)
     with k1:
-        render_kpi_card("Candidates Evaluated", len(results_df), "Eligible pool", "#6366F1")
+        render_kpi_card("Evaluated", len(results_df), "Eligible pool", "#6366F1", icon="⚡")
     with k2:
-        render_kpi_card("Meeting Threshold", meeting_threshold, f"Score >= {threshold:.0f}", "#10B981")
+        render_kpi_card("Meets Threshold", meeting_threshold, f"Score >= {threshold:.0f}", "#06B6D4", icon="✓")
     with k3:
-        render_kpi_card("Average Score", f"{avg_score:.1f}", "Out of 100", "#F59E0B")
+        cap_sub = f"Cap: Top {max_shortlist_cap}" if max_shortlist_cap > 0 else "No size cap"
+        render_kpi_card("Shortlisted", shortlisted_count, cap_sub, "#10B981", icon="★")
     with k4:
-        render_kpi_card("Highest Score", f"{max_score:.1f}", f"Top: {results_df.iloc[0]['candidate_id']}", "#8B5CF6")
+        render_kpi_card("Average Score", f"{avg_score:.1f}", "Out of 100", "#F59E0B", icon="◎")
+    with k5:
+        render_kpi_card("Highest Score", f"{max_score:.1f}", f"Top: {results_df.iloc[0]['candidate_id']}", "#8B5CF6", icon="◈")
 
     render_human_oversight_banner()
 
-    # Filter & Shortlist Size Controls
-    st.markdown("#### Filter & Shortlist Controls")
-    c1, c2, c3, c4 = st.columns([1.2, 1.2, 1.2, 1.4])
+    # Filter, Sort & Shortlist Size Controls
+    st.markdown("#### Filter, Sort & Shortlist Controls")
+    c1, c2, c3, c4 = st.columns([1.1, 1.1, 1.1, 1.5])
     with c1:
-        search_id = st.text_input("Search Candidate ID", placeholder="CAN-...")
+        search_id = st.text_input("Search Candidate ID", placeholder="CAN-...", key="sl_search_id")
     with c2:
-        min_score_filter = st.slider("Min Match Score", 0, 100, 0, step=5)
+        min_score_filter = st.slider("Min Match Score", 0, 100, 0, step=5, key="sl_min_score")
     with c3:
         max_exp_val = max(1.0, float(results_df["experience_years"].max()))
-        min_exp_filter = st.slider("Min Experience (yrs)", 0.0, max_exp_val, 0.0, step=0.5)
+        min_exp_filter = st.slider("Min Experience (yrs)", 0.0, max_exp_val, 0.0, step=0.5, key="sl_min_exp")
     with c4:
-        all_matched_skills = sorted(
-            {s for skills in results_df["matched_skills"] for s in skills}
-        )
-        skill_filter = st.multiselect("Filter by Matched Skills", options=all_matched_skills)
+        all_matched_skills = sorted({s for skills in results_df["matched_skills"] for s in skills})
+        skill_filter = st.multiselect("Filter by Matched Skills", options=all_matched_skills, key="sl_skill_filter")
 
-    max_shortlist_cap = int(st.session_state.get("max_shortlist", 0))
     size_options = ["All Evaluated", "Top 5", "Top 10", "Custom"]
     if max_shortlist_cap > 0:
         cap_label = f"Configured Cap (Top {max_shortlist_cap})"
@@ -109,22 +123,27 @@ def render_shortlist_page() -> None:
     else:
         cap_label = ""
 
-    s1, s2 = st.columns([1.5, 2.5])
+    s1, s2, s3 = st.columns([1.4, 1.4, 1.2])
     with s1:
-        size_choice = st.selectbox(
-            "Shortlist Size",
-            options=size_options,
-        )
+        size_choice = st.selectbox("Shortlist Size", options=size_options, key="sl_size_choice")
     with s2:
-        custom_n = len(results_df)
-        if size_choice == "Custom":
-            custom_n = st.number_input(
-                "Custom Shortlist Count",
-                min_value=1,
-                max_value=max(1, len(results_df)),
-                value=min(10, len(results_df)),
-                step=1,
-            )
+        sort_choice = st.selectbox(
+            "Sort Order",
+            options=["Rank / Score (Descending)", "Experience (Descending)", "Must-Have Score (Descending)", "Candidate ID (Ascending)"],
+            key="sl_sort_choice",
+        )
+    with s3:
+        view_mode = st.radio("Display Mode", options=["Table View", "Card View"], horizontal=True, key="sl_view_mode")
+
+    custom_n = len(results_df)
+    if size_choice == "Custom":
+        custom_n = st.number_input(
+            "Custom Shortlist Count",
+            min_value=1,
+            max_value=max(1, len(results_df)),
+            value=min(10, len(results_df)),
+            step=1,
+        )
 
     filtered = results_df.copy()
     if search_id.strip():
@@ -137,6 +156,13 @@ def render_shortlist_page() -> None:
         req_set = set(skill_filter)
         filtered = filtered[filtered["matched_skills"].apply(lambda lst: req_set.issubset(set(lst)))]
 
+    if sort_choice == "Experience (Descending)":
+        filtered = filtered.sort_values(by=["experience_years", "match_score"], ascending=[False, False])
+    elif sort_choice == "Must-Have Score (Descending)":
+        filtered = filtered.sort_values(by=["must_have_score", "match_score"], ascending=[False, False])
+    elif sort_choice == "Candidate ID (Ascending)":
+        filtered = filtered.sort_values(by="candidate_id", ascending=True)
+
     if cap_label and size_choice == cap_label:
         filtered = filtered.head(max_shortlist_cap)
     elif size_choice == "Top 5":
@@ -146,9 +172,18 @@ def render_shortlist_page() -> None:
     elif size_choice == "Custom":
         filtered = filtered.head(int(custom_n))
 
+    if filtered.empty:
+        render_empty_state(
+            "No Candidates Match Current Shortlist Filters",
+            "Relax your minimum match score, experience, or skill filters to view evaluated candidates.",
+            icon="⌕",
+            next_step="Adjust the filters above or reset Min Match Score to 0.",
+        )
+        return
+
     st.caption(
-        f"Showing **{len(filtered)}** candidate(s). Note: Equal scores receive identical ranks; "
-        "score bands are descriptive match indicators, not hiring decisions."
+        f"Showing **{len(filtered)}** candidate(s). Equal scores receive identical ranks; "
+        "match indicators are presentation aids, not automated hiring decisions."
     )
 
     display_cols = [
@@ -177,35 +212,69 @@ def render_shortlist_page() -> None:
             "review_status": "Review Status",
         }
     )
-    st.dataframe(display_df, width="stretch", hide_index=True)
+
+    if view_mode == "Table View":
+        st.dataframe(display_df, width="stretch", hide_index=True)
+    else:
+        for _, row in filtered.iterrows():
+            band_lbl, band_tone = _display_band_label(float(row["match_score"]), ex_min, st_min, mo_min)
+            with st.container():
+                st.markdown(
+                    f"""
+                    <div class="tm-cand-card">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                            <div>
+                                <strong style="font-size:1.05rem;">Rank #{int(row['rank'])} &bull; {html.escape(str(row['candidate_id']))}</strong>
+                                <span style="color:var(--tm-text-muted); font-size:0.85rem; margin-left:0.5rem;">
+                                    {html.escape(str(row['degree']))} &bull; {float(row['experience_years']):.1f} yrs
+                                </span>
+                            </div>
+                            <div style="font-size:1.15rem; font-weight:800; font-variant-numeric:tabular-nums;">
+                                {float(row['match_score']):.1f} / 100
+                            </div>
+                        </div>
+                        <div style="margin:0.45rem 0; font-size:0.86rem; color:var(--tm-text-secondary);">
+                            <strong>Justification:</strong> {html.escape(str(row['justification_line_1']))} {html.escape(str(row['justification_line_2']))}
+                        </div>
+                        <div style="font-size:0.8rem; color:var(--tm-text-muted);">
+                            <strong>Status:</strong> {html.escape(str(row['review_status']))} &bull; <strong>Band:</strong> {html.escape(band_lbl)}
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+                with st.expander(f"Inspect Evidence & Rubric Breakdown — {row['candidate_id']}"):
+                    render_status_pill(f"{band_lbl} ({float(row['match_score']):.1f}/100)", tone=band_tone)
+                    render_score_breakdown_bars(row.to_dict())
 
     # Export & Navigation Actions
     exp1, exp2 = st.columns([1.2, 1.2])
     with exp1:
         csv_bytes = display_df.to_csv(index=False).encode("utf-8")
         st.download_button(
-            "⬇️ Download Shortlist CSV",
+            "⬇ Download Shortlist CSV",
             data=csv_bytes,
             file_name="talentmatch_ranked_shortlist.csv",
             mime="text/csv",
             width="stretch",
         )
     with exp2:
-        if st.button("⚖️ Navigate to Candidate Comparison", width="stretch"):
+        if st.button("⇄ Navigate to Candidate Comparison", width="stretch"):
             st.session_state["current_page"] = "Candidate Comparison"
             st.rerun()
 
-    # Candidate Detail Interface
+    # Candidate Detail & Evidence Inspector
     st.markdown("---")
     st.markdown("### Candidate Detail & Evidence Inspector")
 
-    candidate_options = filtered["candidate_id"].tolist() if not filtered.empty else results_df["candidate_id"].tolist()
+    candidate_options = filtered["candidate_id"].tolist()
     default_cid = st.session_state.get("selected_detail_candidate")
     idx = candidate_options.index(default_cid) if default_cid in candidate_options else 0
     selected_cid = st.selectbox("Select Candidate for Detailed Inspection", options=candidate_options, index=idx)
     st.session_state["selected_detail_candidate"] = selected_cid
 
     detail_row = results_df.loc[results_df["candidate_id"] == selected_cid].iloc[0].to_dict()
+    band_lbl, band_tone = _display_band_label(float(detail_row["match_score"]), ex_min, st_min, mo_min)
 
     d_left, d_right = st.columns([1.3, 1.0])
     with d_left:
@@ -213,8 +282,8 @@ def render_shortlist_page() -> None:
             f"#### {detail_row['candidate_id']} — Rank #{int(detail_row['rank'])} "
             f"({detail_row['match_score']:.1f}/100)"
         )
+        render_status_pill(f"{band_lbl} • {detail_row['match_band']}", tone=band_tone)
         st.caption(
-            f"**Indicator:** {detail_row['match_band']}  |  "
             f"**Degree:** {detail_row['degree']}  |  "
             f"**Experience:** {detail_row['experience_years']:.1f} years"
         )
@@ -246,11 +315,11 @@ def render_shortlist_page() -> None:
             for gap in detail_row["qualification_gaps"]:
                 st.markdown(f"- {gap}")
 
-        st.markdown("##### Human Review Status")
+        st.markdown("##### Human Review Decision Support")
         current_rev = st.session_state.get("review_status", {}).get(selected_cid, "Pending Review")
         rev_idx = REVIEW_OPTIONS.index(current_rev) if current_rev in REVIEW_OPTIONS else 0
         new_rev = st.selectbox(
-            "Update Review Status",
+            "Update Human Review Status",
             options=list(REVIEW_OPTIONS),
             index=rev_idx,
             key=f"review_select_{selected_cid}",

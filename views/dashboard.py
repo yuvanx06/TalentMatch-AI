@@ -1,4 +1,4 @@
-"""Dashboard — Overview page for TalentMatch AI."""
+"""Page 1 — Executive Overview Dashboard for TalentMatch AI."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from components.cards import (
     render_human_oversight_banner,
     render_kpi_card,
     render_page_header,
+    render_workflow_tracker,
 )
 from components.charts import (
     chart_degree_donut,
@@ -48,46 +49,46 @@ def _load_demo_dataset() -> None:
 
 
 def render_dashboard_page() -> None:
-    """Render the Overview landing dashboard."""
+    """Render the hybrid executive Overview dashboard."""
     invalidate_if_stale(st.session_state)
 
     render_page_header(
         title="TalentMatch AI",
         subtitle=(
-            "Intelligent Resume Shortlisting Assistant — Upload anonymized candidate profiles, "
-            "extract structured job requirements with Groq, apply deterministic hard filters, "
-            "and generate transparent, evidence-based candidate rankings for human review."
+            "Intelligent Screening. Explainable Decisions. — Ingest anonymized candidate profiles, "
+            "extract structured job requirements with Groq, enforce deterministic Pandas hard filters, "
+            "and rank candidates transparently for qualified human review."
         ),
-        badge="Intelligent insights. Fairer shortlisting. • Assignment AI-12",
+        badge="AI-Powered Talent Intelligence • Assignment AI-12",
     )
-
-    # Quick-action buttons
-    st.markdown("#### Quick Actions")
-    qa1, qa2, qa3, qa4 = st.columns(4)
-    with qa1:
-        if st.button("📤 Upload Candidates", width="stretch"):
-            st.session_state["current_page"] = "Candidate Management"
-            st.rerun()
-    with qa2:
-        if st.button("🧪 Load Demo Dataset", width="stretch"):
-            _load_demo_dataset()
-            st.rerun()
-    with qa3:
-        if st.button("📝 Create Job Description", width="stretch"):
-            st.session_state["current_page"] = "Job Description"
-            st.rerun()
-    with qa4:
-        if st.button("🤖 Start AI Analysis", type="primary", width="stretch"):
-            st.session_state["current_page"] = "AI Analysis"
-            st.rerun()
-
-    st.markdown("")
 
     candidates_df: pd.DataFrame | None = st.session_state.get("candidates_df")
     results_df: pd.DataFrame | None = st.session_state.get("results_df")
     threshold = float(st.session_state.get("score_threshold", 60.0))
 
-    # Compute eligible candidates dynamically via Pandas if dataset is present
+    # Quick Actions
+    st.markdown("#### Quick Actions")
+    qa1, qa2, qa3, qa4 = st.columns(4)
+    with qa1:
+        if st.button("⊞ Upload Candidates", width="stretch"):
+            st.session_state["current_page"] = "Candidate Management"
+            st.rerun()
+    with qa2:
+        if st.button("◈ Load Demo Dataset", type="primary" if candidates_df is None else "secondary", width="stretch"):
+            _load_demo_dataset()
+            st.rerun()
+    with qa3:
+        if st.button("☰ Configure Job Description", type="primary" if (candidates_df is not None and not st.session_state.get("approved_must_have")) else "secondary", width="stretch"):
+            st.session_state["current_page"] = "Job Description"
+            st.rerun()
+    with qa4:
+        if st.button("⚡ Open AI Analysis", type="primary" if (candidates_df is not None and bool(st.session_state.get("approved_must_have"))) else "secondary", width="stretch"):
+            st.session_state["current_page"] = "AI Analysis"
+            st.rerun()
+
+    st.markdown("")
+
+    # Compute eligible candidates dynamically via Pandas
     eligible_df: pd.DataFrame | None = None
     if candidates_df is not None and not candidates_df.empty:
         f_res = apply_hard_filters(
@@ -99,40 +100,49 @@ def render_dashboard_page() -> None:
         st.session_state["filter_result"] = f_res
 
     kpis = compute_dashboard_kpis(candidates_df, eligible_df, results_df, threshold=threshold)
+    completion_pct = (
+        f"{(kpis['evaluated_candidates'] / kpis['eligible_candidates']) * 100.0:.1f}%"
+        if kpis["eligible_candidates"] > 0 and kpis["evaluated_candidates"] > 0
+        else ("0.0%" if kpis["eligible_candidates"] > 0 else "—")
+    )
 
-    # KPI Row
+    # 6 KPI Cards
     k1, k2, k3, k4, k5, k6 = st.columns(6)
     with k1:
         render_kpi_card(
             "Total Candidates",
             kpis["total_candidates"],
-            "Loaded profiles",
+            "Anonymized profiles" if kpis["total_candidates"] > 0 else "No dataset loaded",
             accent_color="#6366F1",
             tooltip="Total anonymized candidate profiles currently loaded.",
+            icon="⊞",
         )
     with k2:
         render_kpi_card(
             "Eligible Candidates",
             kpis["eligible_candidates"],
-            "Passed hard filters",
+            "Passed hard filters" if kpis["total_candidates"] > 0 else "Awaiting dataset",
             accent_color="#8B5CF6",
             tooltip="Candidates satisfying minimum experience and degree filters.",
+            icon="✓",
         )
     with k3:
         render_kpi_card(
             "Evaluated",
             kpis["evaluated_candidates"],
-            "AI scored",
-            accent_color="#3B82F6",
+            "AI rubric scored" if kpis["evaluated_candidates"] > 0 else "Not yet evaluated",
+            accent_color="#06B6D4",
             tooltip="Eligible candidates successfully evaluated by Groq.",
+            icon="⚡",
         )
     with k4:
         render_kpi_card(
             "Shortlisted",
             kpis["shortlisted_candidates"],
-            f"Score >= {threshold:.0f}",
+            f"Score >= {threshold:.0f}" if kpis["evaluated_candidates"] > 0 else "Not yet evaluated",
             accent_color="#10B981",
             tooltip="Evaluated candidates meeting the configured match threshold.",
+            icon="★",
         )
     with k5:
         avg_disp = f"{kpis['avg_match_score']:.1f}" if kpis["evaluated_candidates"] > 0 else "—"
@@ -142,31 +152,73 @@ def render_dashboard_page() -> None:
             "Out of 100" if kpis["evaluated_candidates"] > 0 else "Awaiting analysis",
             accent_color="#F59E0B",
             tooltip="Mean match score across evaluated candidates (computed via Pandas).",
+            icon="◎",
         )
     with k6:
-        max_disp = f"{kpis['highest_match_score']:.1f}" if kpis["evaluated_candidates"] > 0 else "—"
         render_kpi_card(
-            "Highest Score",
-            max_disp,
-            "Top candidate" if kpis["evaluated_candidates"] > 0 else "Awaiting analysis",
-            accent_color="#10B981",
-            tooltip="Maximum match score across evaluated candidates.",
+            "Completion Rate",
+            completion_pct,
+            f"{kpis['evaluated_candidates']}/{kpis['eligible_candidates']} eligible" if kpis["eligible_candidates"] > 0 else "Awaiting filters",
+            accent_color="#06B6D4",
+            tooltip="Percentage of eligible candidates evaluated.",
+            icon="◔",
         )
+
+    # Recruitment Workflow Stepper
+    has_data = candidates_df is not None and not candidates_df.empty
+    has_jd = bool(st.session_state.get("approved_must_have") or st.session_state.get("approved_nice_to_have"))
+    has_evals = results_df is not None and not results_df.empty
+    has_cmp = bool(
+        has_evals
+        and st.session_state.get("compare_candidate_a")
+        and st.session_state.get("compare_candidate_b")
+    )
+
+    st.markdown("#### Recruitment Pipeline Progress")
+    render_workflow_tracker(
+        [
+            ("1. Dataset", f"{kpis['total_candidates']} loaded" if has_data else "Pending", "done" if has_data else "active"),
+            ("2. Job Config", st.session_state.get("job_title") or "Skills approved" if has_jd else "Pending", "done" if has_jd else ("active" if has_data else "pending")),
+            ("3. AI Analysis", f"{kpis['evaluated_candidates']}/{kpis['eligible_candidates']} scored" if has_evals else "Pending", "done" if (has_evals and kpis["evaluated_candidates"] == kpis["eligible_candidates"]) else ("active" if has_jd else "pending")),
+            ("4. Shortlist", f"{kpis['shortlisted_candidates']} >= {threshold:.0f}" if has_evals else "Pending", "done" if has_evals else "pending"),
+            ("5. Comparison", "Ready" if (has_evals and len(results_df) >= 2) else "Pending", "done" if has_cmp else ("active" if (has_evals and len(results_df) >= 2) else "pending")),
+            ("6. Reports", "Exports ready" if has_evals else "Pending", "done" if has_evals else "pending"),
+        ]
+    )
 
     render_human_oversight_banner()
 
     theme_mode = st.session_state.get("theme_mode", "dark")
 
-    if candidates_df is None or candidates_df.empty:
+    if not has_data:
         render_empty_state(
             "No Candidate Dataset Loaded",
-            "Click 'Load Demo Dataset' above to explore 60 anonymized candidate profiles, or open Candidate Management to upload your own CSV.",
-            icon="📂",
+            "Start by loading the 60-profile synthetic demo dataset or uploading a validated anonymized CSV.",
+            icon="⊞",
+            next_step="Click 'Load Demo Dataset' above or open Candidate Management.",
         )
         return
 
-    # Dataset-level visualizations (available as soon as candidates are loaded)
-    st.markdown("### Dataset Insights")
+    # Genuine Workspace Activity Snapshot
+    activity_events: list[dict[str, str]] = []
+    if st.session_state.get("dataset_source_name"):
+        activity_events.append({"Stage": "Dataset", "Event": f"Loaded {kpis['total_candidates']} profiles from {st.session_state['dataset_source_name']}"})
+    if st.session_state.get("job_title"):
+        activity_events.append({"Stage": "Job Config", "Event": f"Target role '{st.session_state['job_title']}' (Min exp: {st.session_state.get('min_experience', 0.0):.1f} yrs, {st.session_state.get('degree_requirement', 'Any')})"})
+    if st.session_state.get("analysis_status_message"):
+        activity_events.append({"Stage": "AI Analysis", "Event": str(st.session_state["analysis_status_message"])})
+    rev_count = sum(1 for v in st.session_state.get("review_status", {}).values() if v != "Pending Review")
+    if rev_count > 0:
+        activity_events.append({"Stage": "Human Review", "Event": f"{rev_count} candidate(s) tagged for reviewer action"})
+    if st.session_state.get("last_saved_at"):
+        activity_events.append({"Stage": "Persistence", "Event": f"Workspace '{st.session_state.get('workspace_id', 'local-default')}' saved at {st.session_state['last_saved_at']}"})
+
+    if activity_events:
+        with st.expander("🕒 Recent Workspace Activity (Genuine Session Events)", expanded=False):
+            st.dataframe(activity_events, width="stretch", hide_index=True)
+
+    # Analytics Preview
+    st.markdown("### Talent Pool Intelligence")
     c1, c2 = st.columns(2)
     with c1:
         skill_freq = compute_skill_frequencies(candidates_df, top_n=12)
@@ -191,9 +243,8 @@ def render_dashboard_page() -> None:
         )
         st.plotly_chart(chart_evaluation_funnel(funnel_df, theme_mode), width="stretch")
 
-    # AI Evaluation visualizations (shown when results exist)
-    if results_df is not None and not results_df.empty:
-        st.markdown("### Evaluation & Shortlisting Analytics")
+    if has_evals:
+        st.markdown("### Evaluation & Shortlist Preview")
         r1, r2 = st.columns(2)
         with r1:
             st.plotly_chart(chart_score_histogram(results_df, theme_mode), width="stretch")
@@ -209,6 +260,7 @@ def render_dashboard_page() -> None:
     else:
         render_empty_state(
             "AI Evaluation Pending",
-            "Configure a job description and run AI Analysis to view score distributions, top-10 rankings, and matched vs. missing skill charts.",
-            icon="🤖",
+            "Configure job requirements and run AI Analysis to unlock score distributions, top-ranked candidates, and skill coverage analytics.",
+            icon="⚡",
+            next_step="Open Job Description or click 'Open AI Analysis' above.",
         )

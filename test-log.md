@@ -119,3 +119,12 @@ Added explicit proportional anchor baseline (`round(50 * matched_must_have_count
 | Stage 2 | 5 | 5 | 0 | 65.49 | 13.10 | 6,182 | 0 | 0 | 0 |
 | Stage 3 | 10 | 10 | 0 | 71.86 | 7.19 | 13,061 | 1 | 1 | 0 |
 | **Stage 4 (Full Eligible)** | **52** | **52** | **0** | **540.68** | **10.40** | **65,088** | **0** | **0** | **1** |
+
+---
+
+## 6. UI/UX Redesign Regression & Visual QA Results (2026-12-18)
+
+- **Automated + UI Regression Suite:** `.venv\Scripts\python.exe -m pytest tests\ -v` -> **45 passed in 12.52s** (41 existing backend/persistence tests + 4 multi-page `AppTest` suites in `tests/test_ui_regression.py` covering all 9 pages in empty/populated states, grouped navigation, theme switching without Groq calls, reduced motion, destructive confirmations, filters, refresh recovery, and workspace isolation).
+- **Headless Chrome Browser Verification (`docs/screenshots/`):**
+  - Inspected all 9 pages at `1440×900` desktop (`scrollW=1440`, `clientW=1440`, `errors=0`), Overview in Light Mode (`10_overview_light.png`), and Overview at `390×844` mobile (`scrollW=390`, `clientW=390`).
+  - Visual screenshot inspection caught and resolved: (1) workflow stepper HTML indentation rendering nodes 2–6 as a code block, (2) uneven KPI card heights on Overview and AI Analysis, and (3) Light Mode header/sidebar/secondary-button text contrast.
