@@ -50,7 +50,6 @@ def render_settings_page() -> None:
             render_status_pill("API Key Missing — Live AI Disabled", tone="warning")
             st.caption("Configure `GROQ_API_KEY` in `.env` (local) or Streamlit Cloud Secrets.")
 
-        st.markdown("")
         if st.button("⚡ Test Groq Connection", width="stretch", disabled=not groq_cfg["configured"]):
             with st.spinner("Testing Groq API connectivity..."):
                 try:

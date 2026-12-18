@@ -190,13 +190,12 @@ def render_candidate_upload_page() -> None:
             exp_range = (min_v, max_v)
             st.caption(f"Experience: {min_v:.1f} years")
 
-    sort_col1, sort_col2, sort_col3 = st.columns([1.4, 1.2, 1.0])
+    sort_col1, sort_col2, sort_col3 = st.columns([1.4, 1.2, 1.0], vertical_alignment="bottom")
     with sort_col1:
         sort_by = st.selectbox("Sort By", options=["candidate_id", "experience_years", "degree"], key="cm_sort_by")
     with sort_col2:
         sort_order = st.radio("Order", options=["Ascending", "Descending"], horizontal=True, key="cm_sort_order")
     with sort_col3:
-        st.markdown("<div style='height: 24px;'></div>", unsafe_allow_html=True)
         if st.button("↺ Clear Filters", width="stretch", key="cm_clear_filters"):
             for k in ("cm_search_id", "cm_deg_filter", "cm_skill_filter", "cm_exp_slider"):
                 st.session_state.pop(k, None)
@@ -250,9 +249,9 @@ def render_candidate_upload_page() -> None:
         row = filtered_df.loc[filtered_df["candidate_id"] == sel_cid].iloc[0]
         d1, d2 = st.columns([1.1, 1.4])
         with d1:
-            st.markdown(f"#### {row['candidate_id']}")
+            st.markdown(f'<h4><span class="tm-mono">{row["candidate_id"]}</span></h4>', unsafe_allow_html=True)
             st.markdown(f"- **Degree:** {row['degree']}")
-            st.markdown(f"- **Experience:** {float(row['experience_years']):.1f} years")
+            st.markdown(f"- **Experience:** `{float(row['experience_years']):.1f} years`")
             st.markdown(f"- **Certifications:** {row['certifications']}")
         with d2:
             st.markdown("**Documented Skills**")

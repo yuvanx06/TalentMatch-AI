@@ -224,7 +224,7 @@ def render_shortlist_page() -> None:
                     <div class="tm-cand-card">
                         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
                             <div>
-                                <strong style="font-size:1.05rem;">Rank #{int(row['rank'])} &bull; {html.escape(str(row['candidate_id']))}</strong>
+                                <strong style="font-size:1.05rem;">Rank #{int(row['rank'])} &bull; <span class="tm-mono">{html.escape(str(row['candidate_id']))}</span></strong>
                                 <span style="color:var(--tm-text-muted); font-size:0.85rem; margin-left:0.5rem;">
                                     {html.escape(str(row['degree']))} &bull; {float(row['experience_years']):.1f} yrs
                                 </span>
@@ -279,8 +279,9 @@ def render_shortlist_page() -> None:
     d_left, d_right = st.columns([1.3, 1.0])
     with d_left:
         st.markdown(
-            f"#### {detail_row['candidate_id']} — Rank #{int(detail_row['rank'])} "
-            f"({detail_row['match_score']:.1f}/100)"
+            f'<h4><span class="tm-mono">{detail_row["candidate_id"]}</span> — Rank #{int(detail_row["rank"])} '
+            f'(<span class="tm-mono">{detail_row["match_score"]:.1f}/100</span>)</h4>',
+            unsafe_allow_html=True,
         )
         render_status_pill(f"{band_lbl} • {detail_row['match_band']}", tone=band_tone)
         st.caption(

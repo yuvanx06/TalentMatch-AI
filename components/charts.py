@@ -8,11 +8,13 @@ import plotly.graph_objects as go
 
 
 def _apply_chart_theme(fig: go.Figure, theme_mode: str = "dark", height: int = 340) -> go.Figure:
-    """Apply accessible dark/light theme styling with transparent plot backgrounds."""
+    """Apply accessible dark/light theme styling with transparent plot backgrounds and readable hover/ticks."""
     is_light = theme_mode == "light"
     font_color = "#0F172A" if is_light else "#F8FAFC"
     muted_color = "#475569" if is_light else "#CBD5E1"
-    grid_color = "rgba(148, 163, 184, 0.22)" if is_light else "rgba(38, 50, 71, 0.72)"
+    grid_color = "rgba(148, 163, 184, 0.28)" if is_light else "rgba(38, 50, 71, 0.72)"
+    hover_bg = "#FFFFFF" if is_light else "#1E293B"
+    hover_border = "#CBD5E1" if is_light else "#334155"
 
     fig.update_layout(
         height=height,
@@ -20,11 +22,26 @@ def _apply_chart_theme(fig: go.Figure, theme_mode: str = "dark", height: int = 3
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         font=dict(family="Inter, sans-serif", color=muted_color, size=12),
-        title_font=dict(size=15, color=font_color),
-        legend=dict(bgcolor="rgba(0,0,0,0)", font=dict(color=font_color)),
+        title_font=dict(family="Space Grotesk, Inter, sans-serif", size=15, color=font_color),
+        legend=dict(bgcolor="rgba(0,0,0,0)", font=dict(color=font_color, size=12)),
+        hoverlabel=dict(
+            bgcolor=hover_bg,
+            bordercolor=hover_border,
+            font=dict(family="Inter, sans-serif", color=font_color, size=12),
+        ),
     )
-    fig.update_xaxes(gridcolor=grid_color, zerolinecolor=grid_color, title_font=dict(color=muted_color))
-    fig.update_yaxes(gridcolor=grid_color, zerolinecolor=grid_color, title_font=dict(color=muted_color))
+    fig.update_xaxes(
+        gridcolor=grid_color,
+        zerolinecolor=grid_color,
+        tickfont=dict(color=muted_color, size=11),
+        title_font=dict(color=muted_color, size=12),
+    )
+    fig.update_yaxes(
+        gridcolor=grid_color,
+        zerolinecolor=grid_color,
+        tickfont=dict(color=muted_color, size=11),
+        title_font=dict(color=muted_color, size=12),
+    )
     return fig
 
 
@@ -39,7 +56,8 @@ def chart_score_histogram(results_df: pd.DataFrame, theme_mode: str = "dark") ->
         labels={"match_score": "Match Score (0–100)", "count": "Candidates"},
         color_discrete_sequence=["#6366F1"],
     )
-    fig.update_traces(marker_line_width=1, marker_line_color="#0F172A")
+    border_col = "#FFFFFF" if theme_mode == "light" else "#0F172A"
+    fig.update_traces(marker_line_width=1, marker_line_color=border_col)
     return _apply_chart_theme(fig, theme_mode)
 
 
@@ -58,7 +76,8 @@ def chart_top_candidates_bar(results_df: pd.DataFrame, theme_mode: str = "dark",
         color_continuous_scale=["#4F46E5", "#8B5CF6", "#06B6D4"],
         range_x=[0, 106],
     )
-    fig.update_traces(texttemplate="%{text:.1f}", textposition="outside")
+    font_col = "#0F172A" if theme_mode == "light" else "#F8FAFC"
+    fig.update_traces(texttemplate="%{text:.1f}", textposition="outside", textfont=dict(color=font_col))
     fig.update_coloraxes(showscale=False)
     return _apply_chart_theme(fig, theme_mode, height=max(320, 32 * len(top) + 90))
 
@@ -81,7 +100,8 @@ def chart_skills_frequency(
         labels={"count": "Candidate Count", "skill": "Skill"},
         color_discrete_sequence=[color],
     )
-    fig.update_traces(textposition="outside")
+    font_col = "#0F172A" if theme_mode == "light" else "#F8FAFC"
+    fig.update_traces(textposition="outside", textfont=dict(color=font_col))
     return _apply_chart_theme(fig, theme_mode, height=max(320, 26 * len(ordered) + 90))
 
 
@@ -110,7 +130,8 @@ def chart_experience_distribution(exp_df: pd.DataFrame, theme_mode: str = "dark"
         labels={"experience_band": "Experience Band", "count": "Candidates"},
         color_discrete_sequence=["#06B6D4"],
     )
-    fig.update_traces(textposition="outside")
+    font_col = "#0F172A" if theme_mode == "light" else "#F8FAFC"
+    fig.update_traces(textposition="outside", textfont=dict(color=font_col))
     return _apply_chart_theme(fig, theme_mode)
 
 
@@ -193,7 +214,8 @@ def chart_experience_vs_score_scatter(results_df: pd.DataFrame, theme_mode: str 
         labels={"experience_years": "Experience (years)", "match_score": "Match Score (0–100)", "match_band": "Match Band"},
         color_discrete_sequence=["#10B981", "#06B6D4", "#6366F1", "#F59E0B"],
     )
-    fig.update_traces(marker=dict(size=10, line=dict(width=1, color="#0F172A")))
+    border_col = "#FFFFFF" if theme_mode == "light" else "#0F172A"
+    fig.update_traces(marker=dict(size=10, line=dict(width=1, color=border_col)))
     fig.update_yaxes(range=[0, 105])
     return _apply_chart_theme(fig, theme_mode)
 
@@ -304,7 +326,9 @@ def chart_candidate_comparison_radar(cand_a: dict, cand_b: dict, theme_mode: str
     hover_b_closed = hover_b + [hover_b[0]]
 
     is_light = theme_mode == "light"
-    grid_col = "rgba(148, 163, 184, 0.3)" if is_light else "rgba(148, 163, 184, 0.24)"
+    grid_col = "rgba(148, 163, 184, 0.34)" if is_light else "rgba(148, 163, 184, 0.24)"
+    tick_col = "#475569" if is_light else "#CBD5E1"
+    ang_col = "#0F172A" if is_light else "#F8FAFC"
 
     fig = go.Figure()
     fig.add_trace(
@@ -335,8 +359,8 @@ def chart_candidate_comparison_radar(cand_a: dict, cand_b: dict, theme_mode: str
         title="Normalized Rubric Radar (% of Max Criterion Points)",
         polar=dict(
             bgcolor="rgba(0,0,0,0)",
-            radialaxis=dict(visible=True, range=[0, 100], gridcolor=grid_col, ticksuffix="%"),
-            angularaxis=dict(gridcolor=grid_col),
+            radialaxis=dict(visible=True, range=[0, 100], gridcolor=grid_col, ticksuffix="%", tickfont=dict(color=tick_col, size=10)),
+            angularaxis=dict(gridcolor=grid_col, tickfont=dict(color=ang_col, size=11)),
         ),
     )
     return _apply_chart_theme(fig, theme_mode, height=390)

@@ -202,3 +202,76 @@ def test_ui_refresh_persistence_and_workspace_isolation():
     finally:
         store.clear_saved_analysis(ws_a, keep_dataset_and_jd=False)
         store.clear_saved_analysis(ws_b, keep_dataset_and_jd=False)
+
+
+def test_ui_refinement_theme_tokens_plotly_and_brand_css():
+    """Verify semantic light/dark CSS tokens, enlarged Space Grotesk branding CSS, and theme-aware Plotly charts."""
+    from components.charts import chart_candidate_comparison_radar, chart_score_histogram
+
+    css_text = (ROOT / "assets" / "styles.css").read_text(encoding="utf-8")
+    styles_py = (ROOT / "components" / "styles.py").read_text(encoding="utf-8")
+    for token in (
+        "--tm-text-heading",
+        "--tm-text-body",
+        "--tm-bg-input",
+        "--gdg-bg-cell",
+        "--gdg-text-dark",
+    ):
+        assert token in styles_py
+    for family_token in ("Space Grotesk", "Inter", "IBM Plex Mono", ".tm-sidebar-brand", ".tm-sidebar-title"):
+        assert family_token in css_text
+
+    sample_df = pd.DataFrame({"match_score": [82.0, 91.0]})
+    dark_hist = chart_score_histogram(sample_df, theme_mode="dark")
+    light_hist = chart_score_histogram(sample_df, theme_mode="light")
+    assert dark_hist.layout.title.font.color == "#F8FAFC"
+    assert light_hist.layout.title.font.color == "#0F172A"
+    assert light_hist.layout.hoverlabel.bgcolor == "#FFFFFF"
+
+    cand_a = {
+        "candidate_id": "CAN-001",
+        "must_have_score": 45,
+        "nice_to_have_score": 12,
+        "experience_score": 18,
+        "projects_score": 9,
+        "certifications_score": 5,
+        "nice_to_have_applicable": True,
+    }
+    cand_b = dict(cand_a, candidate_id="CAN-002", must_have_score=38)
+    light_radar = chart_candidate_comparison_radar(cand_a, cand_b, theme_mode="light")
+    assert light_radar is not None
+    assert light_radar.layout.polar.angularaxis.tickfont.color == "#0F172A"
+
+
+def test_ui_refinement_light_mode_and_reduced_motion_render():
+    """Verify light mode styling, enlarged sidebar brand HTML, and reduced-motion override render cleanly across pages."""
+    ws = "ui-refine-light"
+    store = PersistenceStore()
+    try:
+        with patch("core.groq_client.Groq") as mock_groq:
+            at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=20)
+            at.query_params["ws"] = ws
+            at.run()
+            load_btn = next(b for b in at.button if "Load Demo Dataset" in b.label)
+            at = load_btn.click().run()
+            _seed_evaluations(at, count=3)
+
+            theme_toggle = next(t for t in at.sidebar.toggle if t.key == "sidebar_theme_toggle")
+            at = theme_toggle.set_value(True).run()
+            at.session_state["reduced_motion"] = True
+            at = _click_nav(at, "Job Description")
+            assert not at.exception
+            assert at.session_state["theme_mode"] == "light"
+
+            style_blocks = [m.value for m in at.markdown if "<style>" in m.value]
+            assert style_blocks
+            injected_css = style_blocks[0]
+            assert "color-scheme: light" in injected_css
+            assert "animation: none !important" in injected_css
+            assert "--gdg-bg-cell: #FFFFFF" in injected_css
+
+            brand_blocks = [m.value for m in at.sidebar.markdown if "tm-sidebar-title" in m.value]
+            assert brand_blocks and "TalentMatch AI" in brand_blocks[0]
+            assert mock_groq.call_count == 0
+    finally:
+        store.clear_saved_analysis(ws, keep_dataset_and_jd=False)

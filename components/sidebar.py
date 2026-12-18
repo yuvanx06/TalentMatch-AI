@@ -49,7 +49,7 @@ def render_sidebar() -> str:
     with st.sidebar:
         logo_svg = " ".join(LOGO_PATH.read_text(encoding="utf-8").splitlines()) if LOGO_PATH.exists() else ""
         st.markdown(
-            f'<div class="tm-sidebar-brand"><div class="tm-sidebar-logo">{logo_svg}</div><div><div class="tm-sidebar-title">TalentMatch AI</div><div class="tm-sidebar-sub">Talent Intelligence</div></div></div>',
+            f'<div class="tm-sidebar-brand"><div class="tm-sidebar-logo">{logo_svg}</div><div class="tm-sidebar-brand-text"><div class="tm-sidebar-title">TalentMatch AI</div><div class="tm-sidebar-sub">Talent Intelligence</div></div></div>',
             unsafe_allow_html=True,
         )
 

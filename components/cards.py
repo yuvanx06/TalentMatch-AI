@@ -34,25 +34,45 @@ _SYMBOL_TO_SVG = {
 }
 
 
+def _status_pill_html(text: str, tone: str = "info") -> str:
+    palette = {
+        "success": ("✓", "rgba(16, 185, 129, 0.15)", "var(--tm-tag-matched-text)", "rgba(16, 185, 129, 0.45)"),
+        "warning": ("!", "rgba(245, 158, 11, 0.15)", "var(--tm-warning)", "rgba(245, 158, 11, 0.45)"),
+        "error": ("✕", "rgba(239, 68, 68, 0.15)", "var(--tm-tag-missing-text)", "rgba(239, 68, 68, 0.45)"),
+        "info": ("•", "var(--tm-badge-bg)", "var(--tm-badge-text)", "var(--tm-badge-border)"),
+    }
+    sym, bg, fg, bdr = palette.get(tone, palette["info"])
+    return (
+        f'<span class="tm-status-pill" style="background: {bg}; color: {fg}; border: 1px solid {bdr};">'
+        f'<span>{sym}</span><span>{html.escape(text)}</span></span>'
+    )
+
+
 def render_page_header(
     title: str,
     subtitle: str,
     badge: str = "AI-Powered Talent Intelligence",
+    status_text: str = "",
+    status_tone: str = "info",
 ) -> None:
-    """Render a compact, high-contrast enterprise + AI hero header."""
-    st.markdown(
-        f"""
-        <div class="tm-hero tm-animate-in">
-            <div class="tm-badge">
-                <span class="tm-pulse-dot" style="background: var(--tm-cyan);"></span>
-                {html.escape(badge)}
-            </div>
-            <h1 class="tm-hero-title">{html.escape(title)}</h1>
-            <p class="tm-hero-subtitle">{html.escape(subtitle)}</p>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    """Render a unified, compact enterprise page header with optional aligned status indicator."""
+    aside_html = f'<div class="tm-hero-aside">{_status_pill_html(status_text, status_tone)}</div>' if status_text else ""
+    header_html = (
+        '<div class="tm-hero tm-animate-in">'
+        '<div class="tm-hero-row">'
+        '<div class="tm-hero-main">'
+        '<div class="tm-badge">'
+        '<span class="tm-pulse-dot" style="background: var(--tm-cyan);"></span>'
+        f'{html.escape(badge)}'
+        '</div>'
+        f'<h1 class="tm-hero-title">{html.escape(title)}</h1>'
+        f'<p class="tm-hero-subtitle">{html.escape(subtitle)}</p>'
+        '</div>'
+        f'{aside_html}'
+        '</div>'
+        '</div>'
     )
+    st.markdown(header_html, unsafe_allow_html=True)
 
 
 def render_kpi_card(
@@ -62,12 +82,14 @@ def render_kpi_card(
     accent_color: str = "#6366F1",
     tooltip: str = "",
     icon: str = "layers",
+    mono_value: bool = False,
 ) -> None:
     """Render an equal-height KPI card with a consistent outline SVG icon and tabular figures."""
     safe_tip = html.escape(str(tooltip))
     title_attr = f' title="{safe_tip}"' if safe_tip else ""
     icon_key = _SYMBOL_TO_SVG.get(icon, icon)
     svg_html = _OUTLINE_SVGS.get(icon_key, _OUTLINE_SVGS["layers"])
+    val_cls = "tm-kpi-value tm-kpi-value-mono" if mono_value else "tm-kpi-value"
     st.markdown(
         f"""
         <div class="tm-kpi-card tm-animate-in"{title_attr} style="border-top: 3px solid {accent_color};">
@@ -75,7 +97,7 @@ def render_kpi_card(
                 <span class="tm-kpi-label">{html.escape(str(label))}</span>
                 <span class="tm-kpi-icon" style="color: {accent_color};">{svg_html}</span>
             </div>
-            <div class="tm-kpi-value">{html.escape(str(value))}</div>
+            <div class="{val_cls}">{html.escape(str(value))}</div>
             <div class="tm-kpi-sub">{html.escape(str(subtext))}</div>
         </div>
         """,
@@ -107,22 +129,7 @@ def render_skill_tags(
 
 def render_status_pill(text: str, tone: str = "info") -> None:
     """Render a non-color-only status pill with icon + text."""
-    palette = {
-        "success": ("✓", "rgba(16, 185, 129, 0.15)", "var(--tm-tag-matched-text)", "rgba(16, 185, 129, 0.45)"),
-        "warning": ("!", "rgba(245, 158, 11, 0.15)", "var(--tm-warning)", "rgba(245, 158, 11, 0.45)"),
-        "error": ("✕", "rgba(239, 68, 68, 0.15)", "var(--tm-tag-missing-text)", "rgba(239, 68, 68, 0.45)"),
-        "info": ("•", "rgba(99, 102, 241, 0.16)", "var(--tm-badge-text)", "rgba(99, 102, 241, 0.45)"),
-    }
-    sym, bg, fg, bdr = palette.get(tone, palette["info"])
-    st.markdown(
-        f"""
-        <span class="tm-status-pill" style="background: {bg}; color: {fg}; border: 1px solid {bdr};">
-            <span>{sym}</span>
-            <span>{html.escape(text)}</span>
-        </span>
-        """,
-        unsafe_allow_html=True,
-    )
+    st.markdown(_status_pill_html(text, tone), unsafe_allow_html=True)
 
 
 def render_workflow_tracker(stages: list[tuple[str, str, str]]) -> None:

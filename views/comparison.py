@@ -30,11 +30,11 @@ def _render_candidate_summary_card(cand: dict, label: str, accent: str) -> None:
                 <span style="font-size:0.76rem; font-weight:700; color:var(--tm-text-muted); text-transform:uppercase;">
                     {html.escape(label)}
                 </span>
-                <span style="font-size:1.35rem; font-weight:800; font-variant-numeric:tabular-nums; color:{accent};">
+                <span class="tm-mono" style="font-size:1.35rem; font-weight:700; font-variant-numeric:tabular-nums; color:{accent};">
                     {float(cand['match_score']):.1f} / 100
                 </span>
             </div>
-            <h3 style="margin:0.2rem 0 0.25rem 0; font-size:1.2rem;">{html.escape(str(cand['candidate_id']))} &bull; Rank #{int(cand['rank'])}</h3>
+            <h3 style="margin:0.2rem 0 0.25rem 0; font-size:1.2rem;"><span class="tm-mono">{html.escape(str(cand['candidate_id']))}</span> &bull; Rank #{int(cand['rank'])}</h3>
             <div style="font-size:0.86rem; color:var(--tm-text-secondary); margin-bottom:0.65rem;">
                 <strong>Degree:</strong> {html.escape(str(cand['degree']))} &nbsp;|&nbsp;
                 <strong>Experience:</strong> {float(cand['experience_years']):.1f} yrs

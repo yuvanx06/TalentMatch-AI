@@ -29,10 +29,8 @@ def render_shell_breadcrumb(active_page: str) -> None:
             <span class="tm-breadcrumb-sep">/</span>
             <span>{html.escape(group)}</span>
             <span class="tm-breadcrumb-sep">/</span>
-            <span style="color: var(--tm-text);">{html.escape(active_page)}</span>
-            <span style="margin-left: 0.5rem; padding: 0.12rem 0.5rem; border-radius: 999px; border: 1px solid var(--tm-border); background: var(--tm-surface); font-size: 0.72rem;">
-                Workspace: {html.escape(ws_id)}
-            </span>
+            <span class="tm-breadcrumb-current">{html.escape(active_page)}</span>
+            <span class="tm-breadcrumb-ws">Workspace: {html.escape(ws_id)}</span>
         </div>
         """,
         unsafe_allow_html=True,

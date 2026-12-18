@@ -129,14 +129,9 @@ def render_ai_analysis_page() -> None:
         title="AI Analysis Engine",
         subtitle=f"Quota-aware Groq evaluation • Model: {active_model} • Prompt {prompt_ver.upper()} • Checkpointed pipeline.",
         badge="AI Processing Control Center",
+        status_text=f"Groq Connected • {active_model}" if groq_cfg["configured"] else "Groq API Key Missing",
+        status_tone="success" if groq_cfg["configured"] else "warning",
     )
-
-    conn_col, _ = st.columns([2, 2])
-    with conn_col:
-        if groq_cfg["configured"]:
-            render_status_pill(f"Groq Connected • {active_model}", tone="success")
-        else:
-            render_status_pill("Groq API Key Missing — Live AI Evaluation Disabled", tone="warning")
 
     df: pd.DataFrame | None = st.session_state.get("candidates_df")
     if df is None or df.empty:
@@ -199,9 +194,8 @@ def render_ai_analysis_page() -> None:
     with k4:
         render_kpi_card("Cached Records", cache_entries, f"Hits this run: {int(st.session_state.get('analysis_cache_hits', 0))}", "#06B6D4", icon="layers")
     with k5:
-        render_kpi_card("Est. Remaining", est_label, est_sub, "#8B5CF6", icon="gauge")
+        render_kpi_card("Est. Remaining", est_label, est_sub, "#8B5CF6", icon="gauge", mono_value=True)
 
-    st.markdown("")
     col_req, col_rubric = st.columns([1.3, 1.0])
     with col_req:
         st.markdown("##### Approved Requirements")
@@ -311,7 +305,6 @@ def render_ai_analysis_page() -> None:
             f"{STATUS_LABELS.get(curr_status, curr_status)} — {st.session_state.get('analysis_status_message', 'Ready')}",
             tone=STATUS_TONES.get(curr_status, "info"),
         )
-        st.markdown("")
 
         total_el = f_res.eligible_count
         completion_pct = round((len(evals) / max(1, total_el)) * 100.0, 1)
@@ -400,7 +393,7 @@ def _render_session_recovery_panel(eligible_count: int) -> None:
         "use JSON Export/Import for portable or cloud recovery."
     )
 
-    w1, w2 = st.columns([2.2, 1.0])
+    w1, w2 = st.columns([2.2, 1.0], vertical_alignment="bottom")
     with w1:
         ws_input = st.text_input(
             "Switch / Create Isolated Workspace ID",
@@ -409,7 +402,6 @@ def _render_session_recovery_panel(eligible_count: int) -> None:
             help="Each workspace ID maintains isolated SQLite state and never exposes other workspaces.",
         )
     with w2:
-        st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
         if st.button("⇄ Switch Workspace", width="stretch"):
             target_ws = sanitize_workspace_id(ws_input)
             if target_ws != ws_id:

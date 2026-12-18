@@ -59,9 +59,10 @@ def render_dashboard_page() -> None:
             "extract requirements with Groq, filter with Pandas, and rank candidates for human review."
         ),
         badge="AI-Powered Talent Intelligence • Assignment AI-12",
+        status_text=f"{len(candidates_df)} Profiles Loaded" if (candidates_df := st.session_state.get("candidates_df")) is not None and not candidates_df.empty else "Awaiting Dataset",
+        status_tone="success" if candidates_df is not None and not candidates_df.empty else "info",
     )
 
-    candidates_df: pd.DataFrame | None = st.session_state.get("candidates_df")
     results_df: pd.DataFrame | None = st.session_state.get("results_df")
     threshold = float(st.session_state.get("score_threshold", 60.0))
 
@@ -84,8 +85,6 @@ def render_dashboard_page() -> None:
         if st.button("Open AI Analysis", icon=":material/bolt:", type="primary" if (candidates_df is not None and bool(st.session_state.get("approved_must_have"))) else "secondary", width="stretch"):
             st.session_state["current_page"] = "AI Analysis"
             st.rerun()
-
-    st.markdown("")
 
     # Compute eligible candidates dynamically via Pandas
     eligible_df: pd.DataFrame | None = None
@@ -152,6 +151,7 @@ def render_dashboard_page() -> None:
             accent_color="#F59E0B",
             tooltip="Mean match score across evaluated candidates (computed via Pandas).",
             icon="gauge",
+            mono_value=True,
         )
     with k6:
         render_kpi_card(
@@ -161,6 +161,7 @@ def render_dashboard_page() -> None:
             accent_color="#06B6D4",
             tooltip="Percentage of eligible candidates evaluated.",
             icon="pie",
+            mono_value=True,
         )
 
     # Recruitment Workflow Stepper

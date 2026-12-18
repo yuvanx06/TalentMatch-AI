@@ -50,7 +50,7 @@ def render_job_description_page() -> None:
     st.markdown("### 1. Job Information & Eligibility Criteria")
 
     if sample_jds:
-        s_col1, s_col2 = st.columns([3, 1.2])
+        s_col1, s_col2 = st.columns([3, 1.2], vertical_alignment="bottom")
         jd_labels = [f"{item['job_title']} (Min {item['min_experience']} yrs)" for item in sample_jds]
         with s_col1:
             chosen_idx = st.selectbox(
@@ -59,7 +59,6 @@ def render_job_description_page() -> None:
                 format_func=lambda idx: jd_labels[idx],
             )
         with s_col2:
-            st.markdown("<div style='height: 26px;'></div>", unsafe_allow_html=True)
             if st.button("📥 Load Sample JD", width="stretch"):
                 selected = sample_jds[chosen_idx]
                 st.session_state["job_title"] = selected["job_title"]
