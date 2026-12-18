@@ -30,7 +30,7 @@ def _render_candidate_summary_card(cand: dict, label: str, accent: str) -> None:
                 <span style="font-size:0.76rem; font-weight:700; color:var(--tm-text-muted); text-transform:uppercase;">
                     {html.escape(label)}
                 </span>
-                <span class="tm-mono" style="font-size:1.35rem; font-weight:700; font-variant-numeric:tabular-nums; color:{accent};">
+                <span class="tm-score-num" style="font-size:1.35rem; color:{accent};">
                     {float(cand['match_score']):.1f} / 100
                 </span>
             </div>

@@ -151,7 +151,6 @@ def render_dashboard_page() -> None:
             accent_color="#F59E0B",
             tooltip="Mean match score across evaluated candidates (computed via Pandas).",
             icon="gauge",
-            mono_value=True,
         )
     with k6:
         render_kpi_card(
@@ -161,7 +160,6 @@ def render_dashboard_page() -> None:
             accent_color="#06B6D4",
             tooltip="Percentage of eligible candidates evaluated.",
             icon="pie",
-            mono_value=True,
         )
 
     # Recruitment Workflow Stepper

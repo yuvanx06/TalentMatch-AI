@@ -21,13 +21,13 @@ def _apply_chart_theme(fig: go.Figure, theme_mode: str = "dark", height: int = 3
         margin=dict(l=16, r=16, t=46, b=16),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(family="Inter, sans-serif", color=muted_color, size=12),
-        title_font=dict(family="Space Grotesk, Inter, sans-serif", size=15, color=font_color),
-        legend=dict(bgcolor="rgba(0,0,0,0)", font=dict(color=font_color, size=12)),
+        font=dict(family="Plus Jakarta Sans, Inter, sans-serif", color=muted_color, size=12),
+        title_font=dict(family="Manrope, Space Grotesk, sans-serif", size=15, color=font_color),
+        legend=dict(bgcolor="rgba(0,0,0,0)", font=dict(family="Plus Jakarta Sans, Inter, sans-serif", color=font_color, size=12)),
         hoverlabel=dict(
             bgcolor=hover_bg,
             bordercolor=hover_border,
-            font=dict(family="Inter, sans-serif", color=font_color, size=12),
+            font=dict(family="Plus Jakarta Sans, Inter, sans-serif", color=font_color, size=12),
         ),
     )
     fig.update_xaxes(

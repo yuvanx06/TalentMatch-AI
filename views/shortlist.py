@@ -229,7 +229,7 @@ def render_shortlist_page() -> None:
                                     {html.escape(str(row['degree']))} &bull; {float(row['experience_years']):.1f} yrs
                                 </span>
                             </div>
-                            <div style="font-size:1.15rem; font-weight:800; font-variant-numeric:tabular-nums;">
+                            <div class="tm-score-num" style="font-size:1.15rem; font-variant-numeric:tabular-nums;">
                                 {float(row['match_score']):.1f} / 100
                             </div>
                         </div>
@@ -280,7 +280,7 @@ def render_shortlist_page() -> None:
     with d_left:
         st.markdown(
             f'<h4><span class="tm-mono">{detail_row["candidate_id"]}</span> — Rank #{int(detail_row["rank"])} '
-            f'(<span class="tm-mono">{detail_row["match_score"]:.1f}/100</span>)</h4>',
+            f'(<span class="tm-score-num">{detail_row["match_score"]:.1f}/100</span>)</h4>',
             unsafe_allow_html=True,
         )
         render_status_pill(f"{band_lbl} • {detail_row['match_band']}", tone=band_tone)
