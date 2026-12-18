@@ -55,9 +55,8 @@ def render_dashboard_page() -> None:
     render_page_header(
         title="TalentMatch AI",
         subtitle=(
-            "Intelligent Screening. Explainable Decisions. — Ingest anonymized candidate profiles, "
-            "extract structured job requirements with Groq, enforce deterministic Pandas hard filters, "
-            "and rank candidates transparently for qualified human review."
+            "Intelligent Screening. Explainable Decisions. — Upload anonymized profiles, "
+            "extract requirements with Groq, filter with Pandas, and rank candidates for human review."
         ),
         badge="AI-Powered Talent Intelligence • Assignment AI-12",
     )
@@ -70,19 +69,19 @@ def render_dashboard_page() -> None:
     st.markdown("#### Quick Actions")
     qa1, qa2, qa3, qa4 = st.columns(4)
     with qa1:
-        if st.button("⊞ Upload Candidates", width="stretch"):
+        if st.button("Upload Candidates", icon=":material/upload_file:", width="stretch"):
             st.session_state["current_page"] = "Candidate Management"
             st.rerun()
     with qa2:
-        if st.button("◈ Load Demo Dataset", type="primary" if candidates_df is None else "secondary", width="stretch"):
+        if st.button("Load Demo Dataset", icon=":material/dataset:", type="primary" if candidates_df is None else "secondary", width="stretch"):
             _load_demo_dataset()
             st.rerun()
     with qa3:
-        if st.button("☰ Configure Job Description", type="primary" if (candidates_df is not None and not st.session_state.get("approved_must_have")) else "secondary", width="stretch"):
+        if st.button("Configure Job Description", icon=":material/description:", type="primary" if (candidates_df is not None and not st.session_state.get("approved_must_have")) else "secondary", width="stretch"):
             st.session_state["current_page"] = "Job Description"
             st.rerun()
     with qa4:
-        if st.button("⚡ Open AI Analysis", type="primary" if (candidates_df is not None and bool(st.session_state.get("approved_must_have"))) else "secondary", width="stretch"):
+        if st.button("Open AI Analysis", icon=":material/bolt:", type="primary" if (candidates_df is not None and bool(st.session_state.get("approved_must_have"))) else "secondary", width="stretch"):
             st.session_state["current_page"] = "AI Analysis"
             st.rerun()
 
@@ -115,7 +114,7 @@ def render_dashboard_page() -> None:
             "Anonymized profiles" if kpis["total_candidates"] > 0 else "No dataset loaded",
             accent_color="#6366F1",
             tooltip="Total anonymized candidate profiles currently loaded.",
-            icon="⊞",
+            icon="users",
         )
     with k2:
         render_kpi_card(
@@ -124,7 +123,7 @@ def render_dashboard_page() -> None:
             "Passed hard filters" if kpis["total_candidates"] > 0 else "Awaiting dataset",
             accent_color="#8B5CF6",
             tooltip="Candidates satisfying minimum experience and degree filters.",
-            icon="✓",
+            icon="check",
         )
     with k3:
         render_kpi_card(
@@ -133,7 +132,7 @@ def render_dashboard_page() -> None:
             "AI rubric scored" if kpis["evaluated_candidates"] > 0 else "Not yet evaluated",
             accent_color="#06B6D4",
             tooltip="Eligible candidates successfully evaluated by Groq.",
-            icon="⚡",
+            icon="bolt",
         )
     with k4:
         render_kpi_card(
@@ -142,7 +141,7 @@ def render_dashboard_page() -> None:
             f"Score >= {threshold:.0f}" if kpis["evaluated_candidates"] > 0 else "Not yet evaluated",
             accent_color="#10B981",
             tooltip="Evaluated candidates meeting the configured match threshold.",
-            icon="★",
+            icon="star",
         )
     with k5:
         avg_disp = f"{kpis['avg_match_score']:.1f}" if kpis["evaluated_candidates"] > 0 else "—"
@@ -152,7 +151,7 @@ def render_dashboard_page() -> None:
             "Out of 100" if kpis["evaluated_candidates"] > 0 else "Awaiting analysis",
             accent_color="#F59E0B",
             tooltip="Mean match score across evaluated candidates (computed via Pandas).",
-            icon="◎",
+            icon="gauge",
         )
     with k6:
         render_kpi_card(
@@ -161,7 +160,7 @@ def render_dashboard_page() -> None:
             f"{kpis['evaluated_candidates']}/{kpis['eligible_candidates']} eligible" if kpis["eligible_candidates"] > 0 else "Awaiting filters",
             accent_color="#06B6D4",
             tooltip="Percentage of eligible candidates evaluated.",
-            icon="◔",
+            icon="pie",
         )
 
     # Recruitment Workflow Stepper

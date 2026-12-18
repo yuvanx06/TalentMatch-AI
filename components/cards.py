@@ -1,4 +1,4 @@
-"""Reusable enterprise SaaS UI cards, workflow stepper, tags, and empty-state components."""
+"""Reusable enterprise SaaS UI cards, outline SVG icons, workflow stepper, and empty states."""
 
 from __future__ import annotations
 
@@ -8,13 +8,38 @@ import streamlit as st
 
 from core.responsible_ai import HUMAN_OVERSIGHT_STATEMENT
 
+# Crisp 16x16 stroke-only outline SVG icon library for KPI cards
+_OUTLINE_SVGS: dict[str, str] = {
+    "users": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    "check": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+    "bolt": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+    "star": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+    "gauge": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>',
+    "pie": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>',
+    "clock": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+    "layers": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+    "shield": '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+}
+
+_SYMBOL_TO_SVG = {
+    "⊞": "users",
+    "✓": "check",
+    "⚡": "bolt",
+    "★": "star",
+    "◎": "gauge",
+    "◔": "pie",
+    "◷": "clock",
+    "◈": "layers",
+    "⛨": "shield",
+}
+
 
 def render_page_header(
     title: str,
     subtitle: str,
     badge: str = "AI-Powered Talent Intelligence",
 ) -> None:
-    """Render a consistent enterprise + futuristic AI hero header."""
+    """Render a compact, high-contrast enterprise + AI hero header."""
     st.markdown(
         f"""
         <div class="tm-hero tm-animate-in">
@@ -36,17 +61,19 @@ def render_kpi_card(
     subtext: str = "",
     accent_color: str = "#6366F1",
     tooltip: str = "",
-    icon: str = "◈",
+    icon: str = "layers",
 ) -> None:
-    """Render a tabular-numeric KPI card with optional icon and tooltip."""
+    """Render an equal-height KPI card with a consistent outline SVG icon and tabular figures."""
     safe_tip = html.escape(str(tooltip))
     title_attr = f' title="{safe_tip}"' if safe_tip else ""
+    icon_key = _SYMBOL_TO_SVG.get(icon, icon)
+    svg_html = _OUTLINE_SVGS.get(icon_key, _OUTLINE_SVGS["layers"])
     st.markdown(
         f"""
         <div class="tm-kpi-card tm-animate-in"{title_attr} style="border-top: 3px solid {accent_color};">
             <div class="tm-kpi-head">
                 <span class="tm-kpi-label">{html.escape(str(label))}</span>
-                <span class="tm-kpi-icon" style="color: {accent_color};">{html.escape(icon)}</span>
+                <span class="tm-kpi-icon" style="color: {accent_color};">{svg_html}</span>
             </div>
             <div class="tm-kpi-value">{html.escape(str(value))}</div>
             <div class="tm-kpi-sub">{html.escape(str(subtext))}</div>
@@ -125,7 +152,7 @@ def render_empty_state(
 ) -> None:
     """Render an informative empty-state card explaining what happened and what to do next."""
     next_html = (
-        f'<p style="margin-top:0.55rem; font-size:0.84rem; font-weight:600; color:var(--tm-badge-text);">Next Step: {html.escape(next_step)}</p>'
+        f'<p style="margin-top:0.45rem; font-size:0.84rem; font-weight:600; color:var(--tm-badge-text);">Next Step: {html.escape(next_step)}</p>'
         if next_step
         else ""
     )

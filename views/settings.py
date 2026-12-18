@@ -30,7 +30,7 @@ def render_settings_page() -> None:
     """Render grouped application configuration, appearance, storage, and diagnostics."""
     render_page_header(
         title="Settings & Workspace Control",
-        subtitle="Manage Groq model selection, theme and reduced-motion preferences, rubric display bands, and persistent storage.",
+        subtitle="Configure Groq model, theme and accessibility preferences, rubric bands, and persistent storage.",
         badge="System Configuration",
     )
 

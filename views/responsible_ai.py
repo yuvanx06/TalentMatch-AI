@@ -25,7 +25,7 @@ def render_responsible_ai_page() -> None:
     """Render the Responsible AI governance, safeguards, and live consistency workspace."""
     render_page_header(
         title="Responsible AI & Governance",
-        subtitle="Audit privacy minimization, rubric fairness safeguards, validation controls, empirical test evidence, and live score repeatability.",
+        subtitle="Audit privacy safeguards, rubric fairness constraints, empirical test evidence, and live uncached stability.",
         badge="AI Transparency & Compliance",
     )
 

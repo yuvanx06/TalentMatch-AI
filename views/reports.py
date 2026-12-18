@@ -62,7 +62,7 @@ def render_reports_page() -> None:
 
     render_page_header(
         title="Reports & Recruitment Intelligence",
-        subtitle="Explore interactive Pandas-backed visualizations, skill coverage metrics, API telemetry, and export structured reports.",
+        subtitle="Interactive Pandas analytics, skill coverage breakdowns, API telemetry, and structured report exports.",
         badge="Analytics & Export Center",
     )
 
@@ -302,12 +302,12 @@ def render_reports_page() -> None:
 
         p1, p2 = st.columns(2)
         with p1:
-            render_kpi_card("Elapsed Time", f"{elapsed_s:.1f}s", "Recorded session duration", "#6366F1", icon="◷")
+            render_kpi_card("Elapsed Time", f"{elapsed_s:.1f}s", "Recorded session duration", "#6366F1", icon="clock")
         with p2:
-            render_kpi_card("API Requests", api_reqs, f"Cache hits: {cache_hits}", "#06B6D4", icon="⚡")
+            render_kpi_card("API Requests", api_reqs, f"Cache hits: {cache_hits}", "#06B6D4", icon="bolt")
         p3, p4 = st.columns(2)
         with p3:
-            render_kpi_card("Total Tokens", tot_toks, "Observed Groq usage", "#8B5CF6", icon="◎")
+            render_kpi_card("Total Tokens", tot_toks, "Observed Groq usage", "#8B5CF6", icon="gauge")
         with p4:
             comp_rate = round((len(results_df) / max(1, f_res.eligible_count)) * 100.0, 1)
-            render_kpi_card("Completion Rate", f"{comp_rate:.1f}%", f"{len(results_df)}/{f_res.eligible_count} eligible", "#10B981", icon="✓")
+            render_kpi_card("Completion Rate", f"{comp_rate:.1f}%", f"{len(results_df)}/{f_res.eligible_count} eligible", "#10B981", icon="check")

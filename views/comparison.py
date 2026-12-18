@@ -61,7 +61,7 @@ def render_comparison_page() -> None:
 
     render_page_header(
         title="Candidate Comparison",
-        subtitle="Compare two evaluated candidates side by side across rubric components, normalized radar profiles, shared skills, and qualification gaps.",
+        subtitle="Compare two evaluated candidates side by side across rubric points, radar profiles, and skill coverage.",
         badge="Comparative Evidence Review",
     )
 

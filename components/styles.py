@@ -28,8 +28,8 @@ def apply_theme_styles(theme_mode: str = "dark", reduced_motion: bool = False) -
             --tm-warning: #B45309;
             --tm-error: #B91C1C;
             --tm-text: #0F172A;
-            --tm-text-secondary: #475569;
-            --tm-text-muted: #64748B;
+            --tm-text-secondary: #334155;
+            --tm-text-muted: #475569;
             --tm-badge-text: #4338CA;
             --tm-tag-must-text: #3730A3;
             --tm-tag-nice-text: #0E7490;
@@ -92,7 +92,7 @@ def apply_theme_styles(theme_mode: str = "dark", reduced_motion: bool = False) -
             --tm-error: #EF4444;
             --tm-text: #F8FAFC;
             --tm-text-secondary: #CBD5E1;
-            --tm-text-muted: #94A3B8;
+            --tm-text-muted: #A8B8CC;
             --tm-badge-text: #C7D2FE;
             --tm-tag-must-text: #C7D2FE;
             --tm-tag-nice-text: #67E8F9;

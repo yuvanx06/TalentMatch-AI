@@ -26,7 +26,7 @@ def render_candidate_upload_page() -> None:
     """Render the Candidate Management workspace."""
     render_page_header(
         title="Candidate Management",
-        subtitle="Upload anonymized CSV datasets, enforce privacy and schema rules, filter the talent pool, and inspect candidate qualifications.",
+        subtitle="Upload anonymized CSV profiles, enforce privacy rules, filter the talent pool, and inspect qualifications.",
         badge="Data Ingestion & Privacy Guardrails",
     )
 
@@ -152,15 +152,15 @@ def render_candidate_upload_page() -> None:
     )
     s1, s2, s3, s4, s5 = st.columns(5)
     with s1:
-        render_kpi_card("Candidate Profiles", len(df), st.session_state.get("dataset_source_name", "CSV"), "#6366F1", icon="⊞")
+        render_kpi_card("Candidate Profiles", len(df), st.session_state.get("dataset_source_name", "CSV"), "#6366F1", icon="users")
     with s2:
-        render_kpi_card("Avg Experience", f"{df['experience_years'].mean():.1f} yrs", f"Range: {df['experience_years'].min():.1f}–{df['experience_years'].max():.1f}", "#06B6D4", icon="◎")
+        render_kpi_card("Avg Experience", f"{df['experience_years'].mean():.1f} yrs", f"Range: {df['experience_years'].min():.1f}–{df['experience_years'].max():.1f}", "#06B6D4", icon="gauge")
     with s3:
-        render_kpi_card("Unique Skills", unique_skills_cnt, "Semicolon-parsed via Pandas", "#8B5CF6", icon="⚡")
+        render_kpi_card("Unique Skills", unique_skills_cnt, "Parsed via Pandas", "#8B5CF6", icon="bolt")
     with s4:
-        render_kpi_card("Degree Categories", int(df["degree"].nunique()), "Academic diversity", "#10B981", icon="◈")
+        render_kpi_card("Degree Categories", int(df["degree"].nunique()), "Academic diversity", "#10B981", icon="layers")
     with s5:
-        render_kpi_card("Validation Status", "Verified", "0 privacy violations", "#10B981", icon="⛨")
+        render_kpi_card("Validation Status", "Verified", "0 privacy violations", "#10B981", icon="shield")
 
     st.markdown("### Explore, Filter & Sort Candidates")
     all_degrees = sorted(df["degree"].unique().tolist())

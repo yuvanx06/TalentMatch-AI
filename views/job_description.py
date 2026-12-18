@@ -37,7 +37,7 @@ def render_job_description_page() -> None:
     """Render the 3-section Job Description and requirement engineering page."""
     render_page_header(
         title="Job Description & Eligibility",
-        subtitle="Define the role description, extract must-have and nice-to-have skills with Groq, and configure deterministic Pandas eligibility rules.",
+        subtitle="Configure the role, extract must-have and nice-to-have skills via Groq, and set Pandas hard filters.",
         badge="Requirement Engineering",
     )
 

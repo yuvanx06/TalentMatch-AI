@@ -128,3 +128,15 @@ Added explicit proportional anchor baseline (`round(50 * matched_must_have_count
 - **Headless Chrome Browser Verification (`docs/screenshots/`):**
   - Inspected all 9 pages at `1440×900` desktop (`scrollW=1440`, `clientW=1440`, `errors=0`), Overview in Light Mode (`10_overview_light.png`), and Overview at `390×844` mobile (`scrollW=390`, `clientW=390`).
   - Visual screenshot inspection caught and resolved: (1) workflow stepper HTML indentation rendering nodes 2–6 as a code block, (2) uneven KPI card heights on Overview and AI Analysis, and (3) Light Mode header/sidebar/secondary-button text contrast.
+
+---
+
+## 7. Final UI/UX Polish & 6-Viewport Verification Results (2026-12-18)
+
+- **Automated + UI Regression Suite (Final Polish):** `.venv\Scripts\python.exe -m pytest tests\ -v` -> **45 passed in 7.90s** (zero failures, zero skipped, zero tests modified or removed).
+- **Zero-Quota Headless Chrome CDP Verification (`docs/screenshots/`):**
+  - All 9 pages verified at `1440×900` (`scrollW=1440`, `clientW=1440`, `errors=0`), with equal KPI card heights (`118px` across Overview, Candidate Management, AI Analysis, Ranked Shortlist, and Reports & Analytics) and `Settings` positioned at `571px` bottom (no sidebar scrolling needed).
+  - Multi-viewport matrix verified on `1920×1080` (`kpiHeights=[121]*6`), `1366×768` (`kpiHeights=[116]*6`), `1024×768` (`[130, 130, 130, 114, 114, 114]`), `768×1024` tablet (`12_overview_tablet.png`, `kpiHeights=[114]*6`), and `390×844` mobile (`11_overview_mobile.png`, `scrollW=390`).
+  - Dark and Light mode Overview verified (`01_overview_dark.png`, `10_overview_light.png`); AI Analysis verified without masked API key fragment (`04_ai_analysis_dark.png`).
+  - Visual polish audit resolved: (1) Material outline sidebar icons (`icon=":material/..."`) + left alignment + `260px` width, (2) stroke-only SVG KPI icons and improved dark/light muted contrast, (3) Markdown negative bottom-margin overlap on `WORKSPACE` / `AI RECRUITMENT` headers, and (4) `768×1024` tablet column wrapping (`@media (max-width: 900px) and (min-width: 641px)`).
+

@@ -127,17 +127,14 @@ def render_ai_analysis_page() -> None:
 
     render_page_header(
         title="AI Analysis Engine",
-        subtitle=(
-            f"Quota-aware Groq evaluation pipeline • Active Model: {active_model} • "
-            f"Prompt {prompt_ver.upper()} • Deterministic Pandas hard filtering & checkpointed execution."
-        ),
+        subtitle=f"Quota-aware Groq evaluation • Model: {active_model} • Prompt {prompt_ver.upper()} • Checkpointed pipeline.",
         badge="AI Processing Control Center",
     )
 
     conn_col, _ = st.columns([2, 2])
     with conn_col:
         if groq_cfg["configured"]:
-            render_status_pill(f"Groq Connected • {active_model} ({groq_cfg['masked_key']})", tone="success")
+            render_status_pill(f"Groq Connected • {active_model}", tone="success")
         else:
             render_status_pill("Groq API Key Missing — Live AI Evaluation Disabled", tone="warning")
 
@@ -194,15 +191,15 @@ def render_ai_analysis_page() -> None:
     st.markdown("#### Pre-Analysis Summary")
     k1, k2, k3, k4, k5 = st.columns(5)
     with k1:
-        render_kpi_card("Eligible Pool", f_res.eligible_count, f"Excluded: {f_res.excluded_count} of {f_res.total_count}", "#6366F1", icon="✓")
+        render_kpi_card("Eligible Pool", f_res.eligible_count, f"Excluded: {f_res.excluded_count} of {f_res.total_count}", "#6366F1", icon="check")
     with k2:
-        render_kpi_card("Pending", len(pending_ids), f"Unattempted: {len(unfailed_pending_ids)}", "#F59E0B", icon="◷")
+        render_kpi_card("Pending", len(pending_ids), f"Unattempted: {len(unfailed_pending_ids)}", "#F59E0B", icon="clock")
     with k3:
-        render_kpi_card("Evaluated", len(evals), f"Role: {st.session_state.get('job_title') or 'Untitled'}", "#10B981", icon="⚡")
+        render_kpi_card("Evaluated", len(evals), f"Role: {st.session_state.get('job_title') or 'Untitled'}", "#10B981", icon="bolt")
     with k4:
-        render_kpi_card("Cached Records", cache_entries, f"Hits this run: {int(st.session_state.get('analysis_cache_hits', 0))}", "#06B6D4", icon="◈")
+        render_kpi_card("Cached Records", cache_entries, f"Hits this run: {int(st.session_state.get('analysis_cache_hits', 0))}", "#06B6D4", icon="layers")
     with k5:
-        render_kpi_card("Est. Remaining", est_label, est_sub, "#8B5CF6", icon="◔")
+        render_kpi_card("Est. Remaining", est_label, est_sub, "#8B5CF6", icon="gauge")
 
     st.markdown("")
     col_req, col_rubric = st.columns([1.3, 1.0])

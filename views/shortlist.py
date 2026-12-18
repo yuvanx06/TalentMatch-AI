@@ -43,7 +43,7 @@ def render_shortlist_page() -> None:
 
     render_page_header(
         title="Ranked Shortlist & Candidate Evidence",
-        subtitle="Review evidence-anchored candidate rankings, inspect rubric component scores, tag human review decisions, and export shortlists.",
+        subtitle="Review evidence-anchored rankings, inspect rubric component breakdowns, tag human reviews, and export CSVs.",
         badge="Decision Support Workspace",
     )
 
@@ -89,16 +89,16 @@ def render_shortlist_page() -> None:
     # 5 Summary KPI Cards
     k1, k2, k3, k4, k5 = st.columns(5)
     with k1:
-        render_kpi_card("Evaluated", len(results_df), "Eligible pool", "#6366F1", icon="⚡")
+        render_kpi_card("Evaluated", len(results_df), "Eligible pool", "#6366F1", icon="bolt")
     with k2:
-        render_kpi_card("Meets Threshold", meeting_threshold, f"Score >= {threshold:.0f}", "#06B6D4", icon="✓")
+        render_kpi_card("Meets Threshold", meeting_threshold, f"Score >= {threshold:.0f}", "#06B6D4", icon="check")
     with k3:
         cap_sub = f"Cap: Top {max_shortlist_cap}" if max_shortlist_cap > 0 else "No size cap"
-        render_kpi_card("Shortlisted", shortlisted_count, cap_sub, "#10B981", icon="★")
+        render_kpi_card("Shortlisted", shortlisted_count, cap_sub, "#10B981", icon="star")
     with k4:
-        render_kpi_card("Average Score", f"{avg_score:.1f}", "Out of 100", "#F59E0B", icon="◎")
+        render_kpi_card("Average Score", f"{avg_score:.1f}", "Out of 100", "#F59E0B", icon="gauge")
     with k5:
-        render_kpi_card("Highest Score", f"{max_score:.1f}", f"Top: {results_df.iloc[0]['candidate_id']}", "#8B5CF6", icon="◈")
+        render_kpi_card("Highest Score", f"{max_score:.1f}", f"Top: {results_df.iloc[0]['candidate_id']}", "#8B5CF6", icon="layers")
 
     render_human_oversight_banner()
 
