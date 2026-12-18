@@ -1,0 +1,245 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+html, body, [class*="css"] {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Smooth transitions */
+.tm-card, .tm-kpi-card, .tm-tag, .stButton > button {
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Hero Banner */
+.tm-hero {
+    border-radius: 16px;
+    padding: 1.5rem 1.75rem;
+    margin-bottom: 1.25rem;
+    border: 1px solid var(--tm-border);
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.16) 0%, rgba(139, 92, 246, 0.12) 50%, var(--tm-card-bg) 100%);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.tm-hero-title {
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--tm-text);
+    margin: 0 0 0.25rem 0;
+}
+
+.tm-hero-subtitle {
+    font-size: 0.98rem;
+    color: var(--tm-text-muted);
+    margin: 0;
+    line-height: 1.5;
+}
+
+.tm-badge {
+    display: inline-block;
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    background: rgba(99, 102, 241, 0.18);
+    color: #A5B4FC;
+    border: 1px solid rgba(99, 102, 241, 0.38);
+    margin-bottom: 0.55rem;
+}
+
+/* KPI Card */
+.tm-kpi-card {
+    background: var(--tm-card-bg);
+    border: 1px solid var(--tm-border);
+    border-radius: 14px;
+    padding: 1.1rem 1.2rem;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+    height: 100%;
+}
+
+.tm-kpi-card:hover {
+    transform: translateY(-2px);
+    border-color: #6366F1;
+    box-shadow: 0 8px 22px rgba(99, 102, 241, 0.16);
+}
+
+.tm-kpi-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--tm-text-muted);
+    margin-bottom: 0.35rem;
+}
+
+.tm-kpi-value {
+    font-size: 1.7rem;
+    font-weight: 800;
+    color: var(--tm-text);
+    line-height: 1.15;
+    margin-bottom: 0.2rem;
+}
+
+.tm-kpi-sub {
+    font-size: 0.78rem;
+    color: var(--tm-text-muted);
+}
+
+/* Generic Content Card */
+.tm-card {
+    background: var(--tm-card-bg);
+    border: 1px solid var(--tm-border);
+    border-radius: 14px;
+    padding: 1.2rem 1.35rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.tm-card-title {
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--tm-text);
+    margin-bottom: 0.55rem;
+}
+
+/* Skill Tags */
+.tm-tag-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.42rem;
+    margin: 0.35rem 0 0.65rem 0;
+}
+
+.tm-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.26rem 0.68rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.tm-tag-must {
+    background: rgba(99, 102, 241, 0.16);
+    color: #A5B4FC;
+    border: 1px solid rgba(99, 102, 241, 0.45);
+}
+
+.tm-tag-nice {
+    background: rgba(139, 92, 246, 0.16);
+    color: #C4B5FD;
+    border: 1px solid rgba(139, 92, 246, 0.45);
+}
+
+.tm-tag-matched {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34D399;
+    border: 1px solid rgba(16, 185, 129, 0.4);
+}
+
+.tm-tag-missing {
+    background: rgba(239, 68, 68, 0.14);
+    color: #FCA5A5;
+    border: 1px solid rgba(239, 68, 68, 0.38);
+}
+
+.tm-tag-neutral {
+    background: rgba(148, 163, 184, 0.14);
+    color: var(--tm-text);
+    border: 1px solid var(--tm-border);
+}
+
+/* Oversight Banner */
+.tm-oversight-banner {
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.38);
+    border-left: 4px solid #F59E0B;
+    border-radius: 12px;
+    padding: 0.9rem 1.1rem;
+    color: var(--tm-text);
+    font-size: 0.88rem;
+    line-height: 1.5;
+    margin: 0.75rem 0 1rem 0;
+}
+
+/* Empty State */
+.tm-empty-state {
+    background: var(--tm-card-bg);
+    border: 1px dashed var(--tm-border);
+    border-radius: 16px;
+    padding: 2.2rem 1.5rem;
+    text-align: center;
+    margin: 1rem 0;
+}
+
+.tm-empty-icon {
+    font-size: 2.2rem;
+    margin-bottom: 0.5rem;
+}
+
+.tm-empty-title {
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: var(--tm-text);
+    margin-bottom: 0.35rem;
+}
+
+.tm-empty-text {
+    font-size: 0.9rem;
+    color: var(--tm-text-muted);
+    max-width: 560px;
+    margin: 0 auto;
+    line-height: 1.5;
+}
+
+/* Streamlit Buttons */
+.stButton > button, .stDownloadButton > button {
+    border-radius: 12px !important;
+    font-weight: 600 !important;
+    padding: 0.48rem 0.95rem !important;
+}
+
+.stButton > button[kind="primary"] {
+    background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%) !important;
+    border: none !important;
+    color: #FFFFFF !important;
+}
+
+.stButton > button[kind="primary"]:hover {
+    filter: brightness(1.08);
+    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.35) !important;
+}
+
+/* Sidebar Status Card */
+.tm-sidebar-status {
+    background: rgba(30, 41, 59, 0.65);
+    border: 1px solid var(--tm-border);
+    border-radius: 12px;
+    padding: 0.85rem 0.95rem;
+    font-size: 0.8rem;
+    line-height: 1.55;
+    color: var(--tm-text-muted);
+    margin-top: 0.75rem;
+}
+
+/* Sidebar active nav highlight */
+section[data-testid="stSidebar"] .stRadio > div[role="radiogroup"] label {
+    border-radius: 10px;
+    padding: 0.42rem 0.65rem;
+    margin-bottom: 0.15rem;
+    border: 1px solid transparent;
+    transition: all 0.15s ease;
+}
+
+section[data-testid="stSidebar"] .stRadio > div[role="radiogroup"] label:hover {
+    background: rgba(99, 102, 241, 0.12);
+    border-color: rgba(99, 102, 241, 0.3);
+}
+
+section[data-testid="stSidebar"] .stRadio > div[role="radiogroup"] label:has(input:checked) {
+    background: linear-gradient(90deg, rgba(99, 102, 241, 0.28) 0%, rgba(139, 92, 246, 0.18) 100%);
+    border-color: #6366F1;
+    font-weight: 700;
+}
