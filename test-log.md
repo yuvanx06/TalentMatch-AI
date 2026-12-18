@@ -187,3 +187,15 @@ Added explicit proportional anchor baseline (`round(50 * matched_must_have_count
   - Consumed `0` Groq API requests/tokens (`ws=ui-refine-qa` temporary workspace cleaned up after capture).
 
 
+---
+
+## 11. Final Production Release Regression & Browser Verification (2026-12-19)
+
+- **Automated Test Suite:** `.venv\Scripts\python.exe -m pytest tests\ -v` → **52 passed**, **0 failed**, **0 skipped** in **12.33s** (Python `3.11.9`, Pytest `8.4.2`) across all 9 test files (`test_ai_engine.py`, `test_data_validation.py`, `test_filters.py`, `test_persistence.py`, `test_rate_limiter_and_runner.py`, `test_responsible_ai.py`, `test_robot_companion.py`, `test_scoring.py`, `test_ui_regression.py`).
+- **3D Robot Companion Chrome CDP Verification (`scripts/verify_robot_chrome.py`):**
+  - `Frontend ES Unit Tests`: `4/4` checks passed (`locomotion_bounds_clamp_ok`, `wheel_rotation_math_ok`, `all_21_states_and_10_expressions_ok`, `behavior_priority_cooldown_dedup_sleep_ok`), `modelSource: "glb"`, `hasAllRequiredJoints: true`, `drawCalls: 18`, `triangles: 11224`.
+  - Placement geometry: `sidebarWidth: 288`, `iframeRect.top: 2`, `iframeRect.bottom: 62`, `brandRect.top: 64.23` (zero overlap, zero clipping, zero page/iframe console errors).
+  - Click interaction triggered `WAVE` / `happy`; Light mode verified `wheelRotationLeft: 23.417`.
+- **All-9-Page & 7-Viewport Browser Acceptance (`docs/screenshots/final-release/`):**
+  - All 9 pages loaded with zero Streamlit exceptions and zero JS console errors (`0` Groq API requests/tokens consumed).
+  - All 7 responsive viewports (`1920×1080`, `1440×900`, `1366×768`, `1024×768`, `768×1024`, `390×844` with open mobile sidebar, `360×800`) passed `scrollWidth <= innerWidth` with zero horizontal overflow.

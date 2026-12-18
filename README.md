@@ -43,6 +43,8 @@ Manual resume screening across dozens or hundreds of applicants is time-consumin
 - **Ranked Shortlist & Candidate Inspector:** Interactive filtering, equal-rank tie handling, descriptive score bands, per-component progress bars, human review status tagging, and CSV exports.
 - **Side-by-Side Comparison:** Compares any two evaluated candidates across rubric scores, shared/unique skills, qualification gaps, and identical-qualification detection.
 - **Responsible AI Dashboard:** Live payload privacy inspection, single-candidate repeatability check (5-point tolerance), and controlled identical-pair evaluation.
+- **Responsive Luxury Editorial UI:** Dark and light themes with `Bricolage Grotesque`, `Manrope`, `Plus Jakarta Sans`, and `IBM Plex Mono` typography, accessible contrast, and reduced-motion support.
+- **Animated 3D Robot Companion (Decorative):** Genuine real-time Three.js WebGL 3D robot (`talentmatch_robot.glb`) rendered above the sidebar brand with autonomous roaming, expressions, cursor tracking, click interactions, reduced-motion pause, and static SVG fallback. Purely decorative; does not participate in candidate scoring.
 
 ---
 
@@ -55,6 +57,8 @@ Manual resume screening across dozens or hundreds of applicants is time-consumin
 | Generative AI | Groq API (`groq` Python SDK) |
 | Data & Statistics | Pandas |
 | Visualizations | Plotly |
+| 3D Companion Frontend | HTML, CSS, JavaScript, Three.js `0.170.0` (WebGL / glTF 2.0) |
+| Local Persistence | SQLite (`data/.local_state/`, local-only) & JSON Export/Import |
 | Schema Validation | Pydantic v2 |
 | Config Management | `python-dotenv` & `st.secrets` |
 | Automated Testing | Pytest |
@@ -75,8 +79,10 @@ flowchart LR
     EVAL --> PVD[Pydantic Response Validation]
     PVD --> CALC[Pandas Score Calculation]
     CALC --> RANK[Ranking & Shortlist]
-    RANK --> COMP[Shortlist & Candidate Comparison]
+    RANK --> COMP[Comparison & Reports/Analytics]
     COMP --> REV[Human Review]
+    UI <--> PERS[Session Persistence: SQLite / JSON]
+    UI -. decorative only .-> BOT[3D Robot Companion Frontend]
 ```
 
 ---
@@ -141,9 +147,20 @@ TalentMatch-AI/
 │   ├── __init__.py
 │   ├── layout.py
 │   ├── sidebar.py
+│   ├── robot_companion.py
 │   ├── cards.py
 │   ├── charts.py
 │   └── styles.py
+│
+├── frontend/
+│   └── robot_companion/
+│       ├── package.json
+│       └── dist/
+│           ├── index.html
+│           ├── styles.css
+│           ├── models/talentmatch_robot.glb
+│           ├── src/
+│           └── vendor/
 │
 ├── prompts/
 │   ├── skill_extraction.txt
@@ -153,15 +170,21 @@ TalentMatch-AI/
 │
 ├── assets/
 │   ├── logo.svg
-│   └── styles.css
+│   ├── styles.css
+│   └── robot/
+│       ├── model-license.txt
+│       └── robot-fallback.svg
 │
 ├── docs/
 │   └── screenshots/
-│       └── (12 multi-viewport UI verification PNGs)
+│       └── final-release/
+│           └── (12 final release verification PNGs)
 │
 ├── scripts/
+│   ├── build_robot_glb.py
 │   ├── generate_dataset.py
-│   └── run_evaluation.py
+│   ├── run_evaluation.py
+│   └── verify_robot_chrome.py
 │
 └── tests/
     ├── test_data_validation.py
@@ -171,6 +194,7 @@ TalentMatch-AI/
     ├── test_responsible_ai.py
     ├── test_rate_limiter_and_runner.py
     ├── test_persistence.py
+    ├── test_robot_companion.py
     └── test_ui_regression.py
 ```
 
@@ -264,7 +288,8 @@ python -m pytest tests/ -v
 
 ## 14. Testing Results & Prompt Improvement Experiment
 
-- **Current Automated & UI Regression Suite:** **45/45 tests passed** (`0` failed, `0` skipped — `.venv\Scripts\python.exe -m pytest tests\ -v`) across all 8 test modules, covering CSV validation, privacy rejections, hard filters, rate-limit scheduling/RPD fail-fast, corrective schema retry, pause/resume checkpointing, duplicate-rerun protection, prompt-injection defense, ranking, comparison, CSV exports, SQLite session persistence, stale invalidation, V1/V2 template contracts, and Streamlit `AppTest` 9-page UI regression checks. *(Historical milestone snapshots: `35/35` in `2.26s` prior to persistence/UI suites; `41/41` in `5.21s` prior to `AppTest` UI suite.)*
+- **Current Automated & UI Regression Suite:** **52/52 tests passed** (`0` failed, `0` skipped — `.venv\Scripts\python.exe -m pytest tests\ -v` in `12.33s`) across all 9 test modules, covering CSV validation, privacy rejections, hard filters, rate-limit scheduling/RPD fail-fast, corrective schema retry, pause/resume checkpointing, duplicate-rerun protection, prompt-injection defense, ranking, comparison, CSV exports, SQLite session persistence, stale invalidation, V1/V2 template contracts, 3D robot companion assets/privacy/fallback, and Streamlit `AppTest` 9-page UI regression checks. *(Historical milestone snapshots: `35/35` in `2.26s` prior to persistence/UI suites; `41/41` in `5.21s` prior to `AppTest` UI suite; `45/45` after UI/UX redesign; `47/47` after premium UI refinement.)*
+- **Frontend Three.js & WebGL Verification:** Verified via `scripts/verify_robot_chrome.py` in headless Chrome CDP (`4/4` ES module unit checks passed, `18` draw calls, `11,224` triangles, `0` page/iframe console errors).
 - **Live Groq Full-Scale Benchmark (`openai/gpt-oss-20b`, 52 Eligible Candidates):** `52/52` succeeded (`100.0%` completion, `0` failed, `0` rate-limit errors, `540.68s` total / `10.40s` avg, `1` identical-profile cache hit on `CAN-059`/`CAN-060`). Earlier pre-optimization baseline (`2651.04s`, `34` succeeded / `18` failed) is preserved in [test-log.md](test-log.md).
 - **Live Groq Unclear-JD Verification (`openai/gpt-oss-20b`):** Controlled 1-request check against a vague non-technical JD returned `must_have_skills=[]`, `nice_to_have_skills=[]`, `has_clear_skills=False` with a clarification warning and zero hallucinated requirements.
 - **Historical Live Prompt V1 vs. V2 Experiment (`qwen/qwen3.8-27b`):** Executed via `python scripts/run_evaluation.py` across 5 eligible profiles x 2 uncached runs x 2 versions (`temperature=0.0`, cache bypassed). Both `v1` and `v2` achieved `0.0` mean absolute difference; `v2`'s proportional anchor formula tightened calibration on partial matches (`CAN-059`/`CAN-060`: `87.0` in `v1` -> `77.0` in `v2`). Full tables and model distinctions are recorded in [test-log.md](test-log.md).
@@ -281,38 +306,54 @@ python -m pytest tests/ -v
 
 ---
 
-### 16. Deployment Instructions & Cloud Storage Limitations (Streamlit Community Cloud)
+## 16. 3D Robot Companion (Decorative Frontend)
+
+- **Model & Rendering:** Custom procedural glTF 2.0 binary (`frontend/robot_companion/dist/models/talentmatch_robot.glb`) rendered in real time via bundled Three.js `0.170.0` WebGL (`frontend/robot_companion/dist/`) with transparent background and no external CDN runtime dependency.
+- **Animations & Interactions:** Autonomous roaming with wheel rotation, smooth acceleration/deceleration, 3D turning, blinking, digital facial expressions, cursor tracking, click/hover reactions (wave, jump, dance, spin), sleep/wake cycles, and privacy-safe non-identifying application state reactions.
+- **Accessibility & Fallback:** Respects the in-app **Reduced Motion** preference and OS `prefers-reduced-motion` setting, and falls back gracefully to `assets/robot/robot-fallback.svg` when WebGL is unavailable.
+- **Scope:** Strictly decorative UI companion; it does not access candidate PII or participate in candidate scoring.
+
+---
+
+### 17. Deployment Instructions & Cloud Storage Limitations (Streamlit Community Cloud)
 
 > **Cloud Persistence Limitation:** Local SQLite persistence (`data/.local_state/talentmatch_local.db`) is enabled only for local runs. On Streamlit Community Cloud—where containers may restart or be shared across sessions—shared SQLite persistence is automatically disabled (`is_local_persistence_enabled() == False`) to prevent ephemeral data loss and cross-user data exposure. Use **Export Analysis Session (.json)** and **Import Analysis Session (.json)** on the AI Analysis page for portable session recovery in cloud deployments.
 
-> **Branch & Deployment Workflow:** Completed UI/UX redesign and final polish commits currently live on branch `feat/ui-ux-redesign`. After authorized merge of `feat/ui-ux-redesign` into `main` and push to GitHub, Streamlit Community Cloud deployment will target branch `main` (`app.py`).
+> **Deployment Readiness:** All source files, bundled Three.js vendor scripts, and `talentmatch_robot.glb` are committed on branch `main` (`app.py`). No separate Node.js build step is required at cloud runtime.
 
-1. Merge `feat/ui-ux-redesign` into `main` and push the repository to GitHub (confirming `.env`, `data/.local_state/`, and `.streamlit/secrets.toml` remain excluded by `.gitignore`).
-2. Open [Streamlit Community Cloud](https://share.streamlit.io/) and click **Create app**.
-3. Select the GitHub repository, branch (`main` post-merge), and set **Main file path** to `app.py`.
-4. Open **Advanced settings → Secrets** and add:
+1. Open [Streamlit Community Cloud](https://share.streamlit.io/) and click **Create app**.
+2. Select repository **`yuvanx06/TalentMatch-AI`**, branch **`main`**, and set **Main file path** to **`app.py`**.
+3. Open **Advanced settings → Secrets** and add:
    ```toml
    GROQ_API_KEY = "your_actual_groq_api_key"
    GROQ_MODEL = "openai/gpt-oss-20b"
    ```
-5. Click **Deploy**, verify all 9 pages load with the built-in synthetic dataset, and update the links below.
+4. Click **Deploy** and verify all 9 pages load with the built-in synthetic dataset.
 
 ---
 
-## 17. Links & Screenshots
+## 18. Links & Screenshots
 
-- **GitHub Repository:** `[Pending — branch feat/ui-ux-redesign ready locally; merge to main and GitHub push pending authorization]`
-- **Live Streamlit Application:** `[Pending — Streamlit Community Cloud deployment pending GitHub push and Secrets setup]`
-- **Application Screenshots (Captured via Headless Chrome on Synthetic Data):**
-  - Overview (Dark): [01_overview_dark.png](docs/screenshots/01_overview_dark.png)
-  - Overview (Light): [10_overview_light.png](docs/screenshots/10_overview_light.png)
-  - Overview (Tablet 768px): [12_overview_tablet.png](docs/screenshots/12_overview_tablet.png)
-  - Overview (Mobile 390px): [11_overview_mobile.png](docs/screenshots/11_overview_mobile.png)
-  - Candidate Management: [02_candidate_management_dark.png](docs/screenshots/02_candidate_management_dark.png)
-  - Job Description: [03_job_description_dark.png](docs/screenshots/03_job_description_dark.png)
-  - AI Analysis Engine: [04_ai_analysis_dark.png](docs/screenshots/04_ai_analysis_dark.png)
-  - Ranked Shortlist: [05_ranked_shortlist_dark.png](docs/screenshots/05_ranked_shortlist_dark.png)
-  - Candidate Comparison: [06_candidate_comparison_dark.png](docs/screenshots/06_candidate_comparison_dark.png)
-  - Reports & Analytics: [07_reports_analytics_dark.png](docs/screenshots/07_reports_analytics_dark.png)
-  - Responsible AI: [08_responsible_ai_dark.png](docs/screenshots/08_responsible_ai_dark.png)
-  - Settings: [09_settings_dark.png](docs/screenshots/09_settings_dark.png)
+- **GitHub Repository:** https://github.com/yuvanx06/TalentMatch-AI
+- **Live Streamlit Application:** `[Pending — Streamlit Community Cloud deployment pending user approval]`
+- **Final Release Screenshots (Captured via Headless Chrome on Synthetic Data):**
+  - Overview (Dark): [01-overview-dark.png](docs/screenshots/final-release/01-overview-dark.png)
+  - Overview (Light): [02-overview-light.png](docs/screenshots/final-release/02-overview-light.png)
+  - Candidate Management: [03-candidate-management.png](docs/screenshots/final-release/03-candidate-management.png)
+  - Job Description: [04-job-description.png](docs/screenshots/final-release/04-job-description.png)
+  - AI Analysis Engine: [05-ai-analysis.png](docs/screenshots/final-release/05-ai-analysis.png)
+  - Ranked Shortlist: [06-ranked-shortlist.png](docs/screenshots/final-release/06-ranked-shortlist.png)
+  - Candidate Comparison: [07-candidate-comparison.png](docs/screenshots/final-release/07-candidate-comparison.png)
+  - Reports & Analytics: [08-reports-analytics.png](docs/screenshots/final-release/08-reports-analytics.png)
+  - Responsible AI: [09-responsible-ai.png](docs/screenshots/final-release/09-responsible-ai.png)
+  - Settings: [10-settings.png](docs/screenshots/final-release/10-settings.png)
+  - 3D Robot Companion Closeup: [11-robot-companion.png](docs/screenshots/final-release/11-robot-companion.png)
+  - Mobile Sidebar (390×844): [12-mobile-sidebar.png](docs/screenshots/final-release/12-mobile-sidebar.png)
+
+---
+
+## 19. License & Third-Party Attribution
+
+- **Project License:** MIT License — see [LICENSE](LICENSE).
+- **3D Robot Model & Fallback SVG:** Original procedural glTF 2.0 model (`talentmatch_robot.glb`) and fallback SVG (`robot-fallback.svg`) authored for TalentMatch AI under the MIT License — see [assets/robot/model-license.txt](assets/robot/model-license.txt).
+- **Three.js (`0.170.0`):** Bundled under the MIT License — see [frontend/robot_companion/dist/vendor/THREE_LICENSE.txt](frontend/robot_companion/dist/vendor/THREE_LICENSE.txt).

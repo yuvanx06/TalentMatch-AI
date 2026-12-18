@@ -16,11 +16,16 @@ __pycache__/
 *$py.class
 *.so
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .coverage
 htmlcov/
 /dist/
 build/
 *.egg-info/
+
+# Frontend Dependencies (bundles in dist/ are committed)
+node_modules/
 
 # IDE & OS
 .vscode/
@@ -30,6 +35,7 @@ Thumbs.db
 
 # Temporary & Logs
 *.log
+logs/
 tmp/
 temp/
 
